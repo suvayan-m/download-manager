@@ -1,0 +1,27 @@
+# Build output
+LocalIDM.exe
+*.exe
+*.pdb
+*.dll
+bin/
+obj/
+
+# App data (download list, temp download parts)
+data/
+.idm-temp/
+*.idmmerge
+
+# Test output
+tests/*.exe
+tests/*.xml
+tests/*.png
+screenshots/
+
+# OS and editor files
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store

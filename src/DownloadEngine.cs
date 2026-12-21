@@ -1,0 +1,747 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Threading;
+using System.Xml.Serialization;
+
+namespace LocalIdm
+{
+    public class DownloadEngine
+    {
+        public const string UserAgent =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+
+        public readonly object Sync = new object();
+        public AppState State = new AppState();
+        public string StatePath;
+
+        private Dictionary<string, TaskContext> active = new Dictionary<string, TaskContext>();
+        private Dictionary<string, long> lastBytes = new Dictionary<string, long>();
+        private Dictionary<string, long> lastTicks = new Dictionary<string, long>();
+
+        public class TaskContext
+        {
+            public DownloadItem Item;
+            public volatile bool Stop;
+            public volatile bool Error;
+            public string ErrorMessage;
+            public List<HttpWebRequest> Requests = new List<HttpWebRequest>();
+            public Thread Thread;
+            public string TempDir;
+        }
+
+        public DownloadEngine(string statePath)
+        {
+            StatePath = statePath;
+            Load();
+        }
+
+        // ---------- persistence ----------
+
+        public void Load()
+        {
+            try
+            {
+                if (File.Exists(StatePath))
+                {
+                    using (FileStream fs = File.OpenRead(StatePath))
+                    {
+                        XmlSerializer xs = new XmlSerializer(typeof(AppState));
+                        AppState loaded = (AppState)xs.Deserialize(fs);
+                        if (loaded != null)
+                        {
+                            State = loaded;
+                            if (State.Items == null) State.Items = new List<DownloadItem>();
+                            foreach (DownloadItem it in State.Items)
+                            {
+                                if (it.Segments == null) it.Segments = new List<Segment>();
+                                if (it.Status == "Downloading") it.Status = "Paused";
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // A corrupt state file must not block startup.
+            }
+        }
+
+        public void Save()
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(StatePath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                lock (Sync)
+                {
+                    foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
+                    AppState copy = new AppState();
+                    copy.SpeedLimitKBps = State.SpeedLimitKBps;
+                    copy.ClipboardMonitor = State.ClipboardMonitor;
+                    copy.DefaultConnections = State.DefaultConnections;
+                    copy.DefaultSaveDir = State.DefaultSaveDir;
+                    copy.StartDownloadsAutomatically = State.StartDownloadsAutomatically;
+                    copy.Items = new List<DownloadItem>(State.Items);
+                    string tmp = StatePath + ".tmp";
+                    using (FileStream fs = File.Create(tmp))
+                    {
+                        XmlSerializer xs = new XmlSerializer(typeof(AppState));
+                        xs.Serialize(fs, copy);
+                    }
+                    if (File.Exists(StatePath)) File.Delete(StatePath);
+                    File.Move(tmp, StatePath);
+                }
+            }
+            catch
+            {
+                // Persistence errors are ignored (for example if the file is locked).
+            }
+        }
+
+        // ---------- helpers ----------
+
+        public static string TempDirFor(DownloadItem item)
+        {
+            return Path.Combine(Path.Combine(item.SaveDir, ".idm-temp"), item.Id);
+        }
+
+        public static string FormatSize(long bytes)
+        {
+            if (bytes < 0) return "?";
+            string[] u = { "B", "KB", "MB", "GB", "TB" };
+            double v = bytes;
+            int i = 0;
+            while (v >= 1024 && i < u.Length - 1) { v /= 1024.0; i++; }
+            if (i == 0) return ((long)v) + " B";
+            return v.ToString("0.0") + " " + u[i];
+        }
+
+        public static string FormatSpeed(long bps)
+        {
+            return FormatSize(bps) + "/s";
+        }
+
+        private static string SanitizeFileName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "download.bin";
+            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            name = name.Trim();
+            if (name.Length == 0) return "download.bin";
+            return name;
+        }
+
+        private static string UniqueName(string dir, string name, List<DownloadItem> items, string selfId)
+        {
+            string baseName = Path.GetFileNameWithoutExtension(name);
+            string ext = Path.GetExtension(name);
+            string candidate = name;
+            int n = 1;
+            while (true)
+            {
+                bool clash = File.Exists(Path.Combine(dir, candidate));
+                if (!clash && items != null)
+                {
+                    foreach (DownloadItem it in items)
+                    {
+                        if (it.Id != selfId && it.Status != "Completed" &&
+                            string.Equals(it.SaveDir, dir, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(it.FileName, candidate, StringComparison.OrdinalIgnoreCase))
+                        {
+                            clash = true;
+                            break;
+                        }
+                    }
+                }
+                if (!clash) return candidate;
+                candidate = baseName + " (" + n + ")" + ext;
+                n++;
+            }
+        }
+
+        private static string NameFromUrl(string url)
+        {
+            try
+            {
+                Uri u = new Uri(url);
+                string path = u.AbsolutePath;
+                int slash = path.LastIndexOf('/');
+                string name = slash >= 0 ? path.Substring(slash + 1) : path;
+                name = Uri.UnescapeDataString(name);
+                return SanitizeFileName(name);
+            }
+            catch
+            {
+                return "download.bin";
+            }
+        }
+
+        private static string NameFromDisposition(string cd, string url)
+        {
+            if (string.IsNullOrEmpty(cd)) return NameFromUrl(url);
+            try
+            {
+                string[] parts = cd.Split(';');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string p = parts[i].Trim();
+                    if (p.StartsWith("filename*=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string v = p.Substring(10).Trim().Trim('"');
+                        int idx = v.IndexOf("''");
+                        if (idx >= 0) v = v.Substring(idx + 2);
+                        return SanitizeFileName(Uri.UnescapeDataString(v));
+                    }
+                }
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string p = parts[i].Trim();
+                    if (p.StartsWith("filename=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string v = p.Substring(9).Trim().Trim('"');
+                        return SanitizeFileName(v);
+                    }
+                }
+            }
+            catch { }
+            return NameFromUrl(url);
+        }
+
+        // ---------- public operations ----------
+
+        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections)
+        {
+            url = (url ?? "").Trim();
+            if (url.Length == 0) return null;
+            if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                !url.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)) return null;
+
+            if (string.IsNullOrEmpty(saveDir))
+                saveDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+
+            DownloadItem item = new DownloadItem();
+            item.Id = Guid.NewGuid().ToString("N");
+            item.Url = url;
+            item.SaveDir = saveDir;
+            item.FileName = fileName == null ? "" : SanitizeFileName(fileName);
+            if (item.FileName == "download.bin" && string.IsNullOrEmpty(fileName)) item.FileName = "";
+            item.Status = "Queued";
+            item.AddedTicks = DateTime.Now.Ticks;
+            item.MaxConnections = Math.Max(1, Math.Min(16, maxConnections <= 0 ? State.DefaultConnections : maxConnections));
+
+            lock (Sync)
+            {
+                if (item.FileName.Length == 0) item.FileName = NameFromUrl(url);
+                State.Items.Add(item);
+            }
+            if (startNow) StartItem(item);
+            else Save();
+            return item;
+        }
+
+        public void StartItem(DownloadItem item)
+        {
+            if (item == null) return;
+            TaskContext ex = null;
+            lock (Sync)
+            {
+                active.TryGetValue(item.Id, out ex);
+            }
+            if (ex != null)
+            {
+                if (!ex.Stop) return;
+                try { ex.Thread.Join(6000); } catch { }
+            }
+            lock (Sync)
+            {
+                if (item.Status == "Completed" || item.Status == "Downloading") return;
+                TaskContext stale;
+                if (active.TryGetValue(item.Id, out stale)) return;
+                item.Status = "Downloading";
+                item.Error = null;
+                TaskContext ctx = new TaskContext();
+                ctx.Item = item;
+                ctx.TempDir = TempDirFor(item);
+                active[item.Id] = ctx;
+                Thread t = new Thread(delegate() { RunItem(ctx); });
+                t.IsBackground = true;
+                ctx.Thread = t;
+                t.Start();
+            }
+            Save();
+        }
+
+        public void PauseItem(DownloadItem item)
+        {
+            if (item == null) return;
+            TaskContext ctx;
+            lock (Sync)
+            {
+                if (!active.TryGetValue(item.Id, out ctx))
+                {
+                    if (item.Status == "Queued")
+                    {
+                        item.Status = "Paused";
+                    }
+                    Save();
+                    return;
+                }
+                ctx.Stop = true;
+            }
+            AbortRequests(ctx);
+        }
+
+        public void PauseAll()
+        {
+            List<DownloadItem> snapshot = SnapshotItems();
+            foreach (DownloadItem it in snapshot)
+            {
+                if (it.Status == "Downloading" || it.Status == "Queued") PauseItem(it);
+            }
+        }
+
+        public void StartQueued()
+        {
+            List<DownloadItem> snapshot = SnapshotItems();
+            foreach (DownloadItem it in snapshot)
+            {
+                if (it.Status == "Queued") StartItem(it);
+            }
+        }
+
+        public List<DownloadItem> SnapshotItems()
+        {
+            lock (Sync)
+            {
+                return new List<DownloadItem>(State.Items);
+            }
+        }
+
+        public DownloadItem FindItem(string id)
+        {
+            lock (Sync)
+            {
+                foreach (DownloadItem it in State.Items)
+                {
+                    if (it.Id == id) return it;
+                }
+            }
+            return null;
+        }
+
+        // Clear the parts of a failed or completed download and start it again.
+        public void RestartItem(DownloadItem item)
+        {
+            if (item == null) return;
+            TaskContext ctx;
+            lock (Sync) { active.TryGetValue(item.Id, out ctx); }
+            if (ctx != null) return;
+            lock (Sync)
+            {
+                item.Status = "Queued";
+                item.Error = null;
+                item.SpeedBps = 0;
+                item.BytesDone = 0;
+                item.CompletedTicks = 0;
+                item.Segments.Clear();
+            }
+            try
+            {
+                string dir = TempDirFor(item);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+            catch { }
+            StartItem(item);
+        }
+
+        private void AbortRequests(TaskContext ctx)
+        {
+            lock (ctx.Requests)
+            {
+                foreach (HttpWebRequest r in ctx.Requests)
+                {
+                    try { r.Abort(); } catch { }
+                }
+            }
+        }
+
+        public void RemoveItem(DownloadItem item)
+        {
+            if (item == null) return;
+            TaskContext ctx;
+            lock (Sync) { active.TryGetValue(item.Id, out ctx); }
+            if (ctx != null)
+            {
+                ctx.Stop = true;
+                AbortRequests(ctx);
+                try { ctx.Thread.Join(6000); } catch { }
+            }
+            lock (Sync) { State.Items.Remove(item); }
+            try
+            {
+                string dir = TempDirFor(item);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+            catch { }
+            Save();
+        }
+
+        public void DeleteCompleted()
+        {
+            List<DownloadItem> snapshot = SnapshotItems();
+            bool changed = false;
+            lock (Sync)
+            {
+                for (int i = State.Items.Count - 1; i >= 0; i--)
+                {
+                    if (State.Items[i].Status == "Completed")
+                    {
+                        State.Items.RemoveAt(i);
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) Save();
+        }
+
+        public void SampleSpeeds()
+        {
+            long now = DateTime.Now.Ticks;
+            List<DownloadItem> snapshot = SnapshotItems();
+            foreach (DownloadItem it in snapshot)
+            {
+                long done = it.TotalDone();
+                long pb, pt;
+                if (lastBytes.TryGetValue(it.Id, out pb) && lastTicks.TryGetValue(it.Id, out pt))
+                {
+                    double dt = (now - pt) / 10000000.0;
+                    if (dt > 0.05 && it.Status == "Downloading")
+                        it.SpeedBps = (long)Math.Max(0, (done - pb) / dt);
+                    else if (it.Status != "Downloading") it.SpeedBps = 0;
+                }
+                lastBytes[it.Id] = done;
+                lastTicks[it.Id] = now;
+            }
+        }
+
+        // ---------- worker ----------
+
+        private void RunItem(TaskContext ctx)
+        {
+            DownloadItem item = ctx.Item;
+            try
+            {
+                if (!item.MetaResolved)
+                {
+                    ResolveMeta(item);
+                    lock (Sync)
+                    {
+                        item.MetaResolved = true;
+                        item.FileName = UniqueName(item.SaveDir, item.FileName, State.Items, item.Id);
+                    }
+                    Save();
+                }
+                if (ctx.Stop) { FinishPaused(ctx); return; }
+
+                EnsureSegments(ctx);
+                Save();
+
+                int total = item.Segments.Count;
+                int workerCount = item.RangeSupported
+                    ? Math.Min(Math.Max(1, item.MaxConnections), Math.Max(1, total))
+                    : 1;
+                if (workerCount > total) workerCount = Math.Max(1, total);
+
+                List<Thread> workers = new List<Thread>();
+                for (int w = 0; w < workerCount; w++)
+                {
+                    int workerId = w;
+                    Thread t = new Thread(delegate() { WorkerLoop(ctx, workerId, workerCount); });
+                    t.IsBackground = true;
+                    workers.Add(t);
+                }
+                for (int i = 0; i < workers.Count; i++) workers[i].Start();
+                for (int i = 0; i < workers.Count; i++)
+                {
+                    try { workers[i].Join(); } catch { }
+                }
+
+                lock (Sync) { active.Remove(item.Id); }
+
+                if (ctx.Error)
+                {
+                    item.Status = "Error";
+                    item.Error = ctx.ErrorMessage ?? "Download failed";
+                    Save();
+                    return;
+                }
+                if (ctx.Stop) { FinishPaused(ctx); return; }
+
+                // Non-range download: the true length is now known.
+                if (!item.RangeSupported && item.Segments.Count == 1)
+                {
+                    item.FileSize = item.Segments[0].Done;
+                }
+
+                bool allDone = true;
+                for (int i = 0; i < item.Segments.Count; i++)
+                {
+                    Segment s = item.Segments[i];
+                    if (s.End >= s.Start)
+                    {
+                        if (s.Done < (s.End - s.Start + 1)) allDone = false;
+                    }
+                }
+                if (!allDone)
+                {
+                    item.Status = "Error";
+                    item.Error = "Not all segments completed";
+                    Save();
+                    return;
+                }
+
+                MergeParts(ctx);
+                item.Status = "Completed";
+                item.CompletedTicks = DateTime.Now.Ticks;
+                item.BytesDone = item.TotalDone();
+                item.SpeedBps = 0;
+                try { if (Directory.Exists(ctx.TempDir)) Directory.Delete(ctx.TempDir, true); } catch { }
+                Save();
+            }
+            catch (Exception ex)
+            {
+                lock (Sync) { active.Remove(ctx.Item.Id); }
+                ctx.Item.Status = "Error";
+                ctx.Item.Error = ex.Message;
+                Save();
+            }
+        }
+
+        private void FinishPaused(TaskContext ctx)
+        {
+            lock (Sync) { active.Remove(ctx.Item.Id); }
+            ctx.Item.Status = "Paused";
+            ctx.Item.SpeedBps = 0;
+            Save();
+        }
+
+        private void ResolveMeta(DownloadItem item)
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(item.Url);
+            req.Method = "GET";
+            req.UserAgent = UserAgent;
+            req.AllowAutoRedirect = true;
+            req.Timeout = 30000;
+            req.ReadWriteTimeout = 30000;
+            req.AddRange(0, 0);
+
+            using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+            {
+                if (resp.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    string cr = resp.Headers["Content-Range"];
+                    long total = -1;
+                    if (!string.IsNullOrEmpty(cr))
+                    {
+                        int slash = cr.LastIndexOf('/');
+                        if (slash >= 0)
+                        {
+                            string tail = cr.Substring(slash + 1).Trim();
+                            long parsed;
+                            if (long.TryParse(tail, out parsed)) total = parsed;
+                        }
+                    }
+                    item.FileSize = total;
+                    item.RangeSupported = total > 0;
+                }
+                else
+                {
+                    item.FileSize = resp.ContentLength;
+                    item.RangeSupported = false;
+                }
+
+                if (string.IsNullOrEmpty(item.FileName))
+                {
+                    string cd = resp.Headers["Content-Disposition"];
+                    item.FileName = NameFromDisposition(cd, item.Url);
+                }
+            }
+        }
+
+        private void EnsureSegments(TaskContext ctx)
+        {
+            DownloadItem item = ctx.Item;
+            if (!Directory.Exists(ctx.TempDir)) Directory.CreateDirectory(ctx.TempDir);
+
+            if (item.Segments.Count == 0)
+            {
+                if (item.RangeSupported && item.FileSize > 131072)
+                {
+                    int n = Math.Min(item.MaxConnections, (int)Math.Min(16, item.FileSize / 262144));
+                    if (n < 1) n = 1;
+                    long segSize = (item.FileSize + n - 1) / n;
+                    for (int i = 0; i < n; i++)
+                    {
+                        long start = (long)i * segSize;
+                        if (start >= item.FileSize) break;
+                        long end = Math.Min(item.FileSize - 1, start + segSize - 1);
+                        Segment s = new Segment();
+                        s.Start = start;
+                        s.End = end;
+                        s.Done = 0;
+                        s.PartFile = "part_" + i + ".bin";
+                        item.Segments.Add(s);
+                    }
+                }
+                if (item.Segments.Count == 0)
+                {
+                    Segment s = new Segment();
+                    s.Start = 0;
+                    s.End = (item.FileSize > 0 ? item.FileSize - 1 : -1);
+                    s.Done = 0;
+                    s.PartFile = "part_0.bin";
+                    item.Segments.Add(s);
+                    item.MaxConnections = 1;
+                }
+            }
+
+            foreach (Segment s in item.Segments)
+            {
+                string path = Path.Combine(ctx.TempDir, s.PartFile);
+                if (!File.Exists(path))
+                {
+                    using (File.Create(path)) { }
+                    s.Done = 0;
+                }
+                else
+                {
+                    long len = new FileInfo(path).Length;
+                    if (len < s.Done) s.Done = len;
+                    if (len > s.Done)
+                    {
+                        try
+                        {
+                            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Write))
+                            {
+                                fs.SetLength(s.Done);
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+
+        private void WorkerLoop(TaskContext ctx, int workerId, int workerCount)
+        {
+            DownloadItem item = ctx.Item;
+            for (int idx = workerId; idx < item.Segments.Count; idx += workerCount)
+            {
+                if (ctx.Stop || ctx.Error) return;
+                DownloadSegment(ctx, idx);
+                if (ctx.Stop || ctx.Error) return;
+            }
+        }
+
+        private void DownloadSegment(TaskContext ctx, int idx)
+        {
+            DownloadItem item = ctx.Item;
+            Segment seg = item.Segments[idx];
+            long segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
+            if (segLen >= 0 && seg.Done >= segLen) return;
+
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(item.Url);
+            req.Method = "GET";
+            req.UserAgent = UserAgent;
+            req.AllowAutoRedirect = true;
+            req.Timeout = 30000;
+            req.ReadWriteTimeout = 60000;
+            if (item.RangeSupported)
+            {
+                req.AddRange(seg.Start + seg.Done, seg.End);
+            }
+            lock (ctx.Requests) { ctx.Requests.Add(req); }
+
+            try
+            {
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    if (item.RangeSupported && resp.StatusCode != HttpStatusCode.PartialContent)
+                        throw new Exception("Server did not return the requested byte range");
+
+                    string path = Path.Combine(ctx.TempDir, seg.PartFile);
+                    using (Stream s = resp.GetResponseStream())
+                    using (FileStream fs = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read))
+                    {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while (!ctx.Stop && !ctx.Error && (n = s.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            fs.Write(buf, 0, n);
+                            seg.Done += n;
+                            int limit = State.SpeedLimitKBps;
+                            if (limit > 0)
+                            {
+                                long perConn = Math.Max(1024, (long)limit * 1024 / Math.Max(1, item.MaxConnections));
+                                int ms = (int)(n * 1000L / perConn);
+                                if (ms > 1500) ms = 1500;
+                                if (ms > 0) Thread.Sleep(ms);
+                            }
+                        }
+                    }
+                    if (!ctx.Stop && !ctx.Error && segLen >= 0 && seg.Done < segLen)
+                        throw new Exception("Connection closed before the segment was complete");
+                }
+            }
+            catch (Exception ex)
+            {
+                bool aborted = ctx.Stop || ctx.Error;
+                if (!aborted)
+                {
+                    ctx.ErrorMessage = ex.Message;
+                    ctx.Error = true;
+                    AbortRequests(ctx);
+                }
+            }
+            finally
+            {
+                lock (ctx.Requests) { ctx.Requests.Remove(req); }
+            }
+        }
+
+        private void MergeParts(TaskContext ctx)
+        {
+            DownloadItem item = ctx.Item;
+            if (!Directory.Exists(item.SaveDir)) Directory.CreateDirectory(item.SaveDir);
+            string finalPath = Path.Combine(item.SaveDir, item.FileName);
+
+            if (item.Segments.Count == 1)
+            {
+                string only = Path.Combine(ctx.TempDir, item.Segments[0].PartFile);
+                if (File.Exists(finalPath)) File.Delete(finalPath);
+                File.Move(only, finalPath);
+                return;
+            }
+
+            string tmpFinal = finalPath + ".idmmerge";
+            using (FileStream outFs = new FileStream(tmpFinal, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                foreach (Segment s in item.Segments)
+                {
+                    string part = Path.Combine(ctx.TempDir, s.PartFile);
+                    if (!File.Exists(part)) throw new Exception("Missing part file: " + s.PartFile);
+                    using (FileStream inFs = File.OpenRead(part))
+                    {
+                        byte[] buf = new byte[262144];
+                        int n;
+                        while ((n = inFs.Read(buf, 0, buf.Length)) > 0) outFs.Write(buf, 0, n);
+                    }
+                }
+            }
+            if (File.Exists(finalPath)) File.Delete(finalPath);
+            File.Move(tmpFinal, finalPath);
+        }
+    }
+}
