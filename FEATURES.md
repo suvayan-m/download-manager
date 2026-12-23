@@ -47,7 +47,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Export download list | Partial | Exports a tab-separated text file (URL, file name, save folder, status). IDM `.idm` file format is not done. |
 | Import download list | Partial | Reads the exported text format, tab-separated lines or plain URL list; skips existing URLs. IDM `.idm` file format is not done. |
 | Export dialog title "Export download list" | Done | Uses the native Windows Save As dialog. |
-| Confirm deletion of downloads | Pending | No "Are you sure?" dialog before remove. |
+| Confirm deletion of downloads | Done | "Confirm deletion of downloads" dialog with Delete / Cancel before removing one item or all completed downloads. The downloaded file stays on disk; temporary part files are removed. |
 | Drop target window | Pending | IDM's floating drop window for dragging links/files. |
 | Toolbar customisation | Pending | Customise toolbar, large/small buttons, look for new toolbars, "Neon" toolbar. |
 | Customise URL list / columns | Pending | IDM's column selection dialog. |
@@ -269,7 +269,7 @@ All Site Grabber features are **Pending**.
 | Internet Download Manager | Done | Shown as "Local IDM - Learning Clone" main window and "Local IDM" dialogs. |
 | Enter queue name | Pending | No named queues. |
 | IDM Queues | Pending | No queues dialog. |
-| Confirm deletion of downloads | Pending | Deletes without a confirmation dialog. |
+| Confirm deletion of downloads | Done | Dialog with Delete / Cancel appears before removing an item or all completed downloads. |
 | Add file type | Pending | No file-type auto-start list. |
 | IDM | Done | Shown as "Local IDM" message dialogs. |
 | Exit IDM | Done | Tasks > Exit closes the app; there is no exit confirmation dialog. |

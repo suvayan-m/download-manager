@@ -27,7 +27,9 @@ Full status of every implemented, partial and pending feature:
 - **Downloads:** add URL, batch add (one URL per line), add batch from clipboard,
   start/resume, pause/stop, stop all, start queued, restart, remove, remove all
   completed, open file, open folder, copy URL. Right-click menu and double-click
-  details.
+  details. Remove and Remove Completed open the "Confirm deletion of downloads"
+  dialog (Delete / Cancel); Cancel keeps the item. Deleting from the list keeps
+  the downloaded file on disk and removes temporary part files.
 - **Download list extras:** click a column header to sort (File name, Size,
   Progress, Status, Speed, Time left, Save path, URL); click again to reverse.
   View menu has "Arrange by order of addition" and "Show categories" (hide or
@@ -246,6 +248,15 @@ Proxy checks (UI automation and local test servers):
   with code 0 and SHA-256 matched the source.
 - Not tested: HTTPS through a proxy, a real external proxy, and proxy
   exceptions or auto-detection (not implemented).
+
+Confirm remove checks (UI automation):
+
+- Remove selected: the "Confirm deletion of downloads" dialog appeared with
+  Delete and Cancel. Cancel kept the item and its temporary part files. Delete
+  removed the item from the list and `state.xml`, and deleted its
+  `.idm-temp\<id>` folder. The item text was gone from the window.
+- Remove Completed: the dialog appeared; Delete removed the completed item from
+  the list and `state.xml` while the downloaded file stayed on disk.
 
 ## Feature checklist and limits
 

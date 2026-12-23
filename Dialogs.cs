@@ -285,6 +285,31 @@ public static class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
+    public static async Task<bool> ConfirmRemoveAsync(Window owner, string fileName, int count)
+    {
+        string text;
+        if (count <= 1)
+        {
+            string name = string.IsNullOrEmpty(fileName) ? "this download" : "\"" + fileName + "\"";
+            text = "Delete " + name + " from the download list?\n\nThe downloaded file on disk is not deleted. Temporary part files are deleted.";
+        }
+        else
+        {
+            text = "Delete all " + count + " completed downloads from the download list?\n\nThe downloaded files on disk are not deleted.";
+        }
+        ContentDialog d = MakeDialog(owner, "Confirm deletion of downloads", "Delete");
+        d.DefaultButton = ContentDialogButton.Close;
+        d.Content = new TextBlock
+        {
+            Text = text,
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 13,
+            Foreground = AppTheme.NeutralTextBrush,
+        };
+        ContentDialogResult r = await d.ShowAsync();
+        return r == ContentDialogResult.Primary;
+    }
+
     public static async Task<string> FindAsync(Window owner, string current)
     {
         TextBox tb = new TextBox

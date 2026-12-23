@@ -799,14 +799,14 @@ public sealed partial class MainPage : Page
         RefreshRows();
     }
 
-    private void OnRemoveSelected(object sender, RoutedEventArgs e)
+    private async void OnRemoveSelected(object sender, RoutedEventArgs e)
     {
         DownloadItem it = SelectedItem();
-        if (it != null)
-        {
-            engine.RemoveItem(it);
-            selectedId = null;
-        }
+        if (it == null) return;
+        bool confirmed = await Dialogs.ConfirmRemoveAsync(App.MainWindow, it.FileName, 1);
+        if (!confirmed) return;
+        engine.RemoveItem(it);
+        selectedId = null;
         RefreshRows();
     }
 
@@ -822,8 +822,16 @@ public sealed partial class MainPage : Page
         RefreshRows();
     }
 
-    private void OnRemoveCompleted(object sender, RoutedEventArgs e)
+    private async void OnRemoveCompleted(object sender, RoutedEventArgs e)
     {
+        int count = 0;
+        foreach (DownloadItem it in engine.SnapshotItems())
+        {
+            if (it.Status == "Completed") count++;
+        }
+        if (count == 0) return;
+        bool confirmed = await Dialogs.ConfirmRemoveAsync(App.MainWindow, "", count);
+        if (!confirmed) return;
         engine.DeleteCompleted();
         RefreshRows();
     }
