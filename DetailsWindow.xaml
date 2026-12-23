@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="LocalIDM.DetailsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Download details - Local IDM">
+
+    <Grid x:Name="Root" Background="{ThemeResource AppBackgroundBrush}">
+        <Frame x:Name="RootFrame" />
+    </Grid>
+</Window>

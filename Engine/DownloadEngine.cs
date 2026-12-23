@@ -1,3 +1,5 @@
+#nullable disable
+#pragma warning disable SYSLIB0014
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -5,7 +7,7 @@ using System.Net;
 using System.Threading;
 using System.Xml.Serialization;
 
-namespace LocalIdm
+namespace LocalIDM
 {
     public class DownloadEngine
     {
@@ -83,6 +85,18 @@ namespace LocalIdm
                     copy.DefaultConnections = State.DefaultConnections;
                     copy.DefaultSaveDir = State.DefaultSaveDir;
                     copy.StartDownloadsAutomatically = State.StartDownloadsAutomatically;
+                    copy.Theme = State.Theme ?? "system";
+                    copy.Accent = State.Accent ?? "system";
+                    copy.SortColumn = string.IsNullOrEmpty(State.SortColumn) ? "Added" : State.SortColumn;
+                    copy.SortAscending = State.SortAscending;
+                    copy.ShowCategories = State.ShowCategories;
+                    copy.SchedulerEnabled = State.SchedulerEnabled;
+                    copy.ScheduleStart = State.ScheduleStart;
+                    copy.ScheduleStartTime = State.ScheduleStartTime ?? "01:00";
+                    copy.ScheduleStop = State.ScheduleStop;
+                    copy.ScheduleStopTime = State.ScheduleStopTime ?? "06:00";
+                    copy.ScheduleDays = string.IsNullOrEmpty(State.ScheduleDays) ? "1,2,3,4,5,6,7" : State.ScheduleDays;
+                    copy.ScheduleStopAction = State.ScheduleStopAction ?? "Stop";
                     copy.Items = new List<DownloadItem>(State.Items);
                     string tmp = StatePath + ".tmp";
                     using (FileStream fs = File.Create(tmp))

@@ -1,0 +1,957 @@
+#nullable disable
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+
+namespace LocalIDM;
+
+public sealed partial class MainPage : Page
+{
+    private readonly DownloadEngine engine;
+    private readonly DispatcherQueueTimer timer;
+    private string selectedId;
+    private bool suppressSelection;
+    private string lastClipText = "";
+    private int tickCount;
+    private bool clipBusy;
+    private string waitItemId;
+    private string findTerm = "";
+    private string sortColumn = "Added";
+    private bool sortAscending = true;
+    private string lastSchedulerStartDay = "";
+    private string lastSchedulerStopDay = "";
+
+    public ObservableCollection<CategoryVm> Categories { get; } = new ObservableCollection<CategoryVm>
+    {
+        new CategoryVm("All", "All downloads", "\uE8FD"),
+        new CategoryVm("Downloading", "Downloading", "\uE896"),
+        new CategoryVm("Queued", "Queued", "\uE823"),
+        new CategoryVm("Paused", "Paused", "\uE769"),
+        new CategoryVm("Completed", "Completed", "\uE73E"),
+        new CategoryVm("Errors", "Errors", "\uE783"),
+    };
+
+    public ObservableCollection<DownloadRow> Rows { get; } = new ObservableCollection<DownloadRow>();
+
+    public MainPage()
+    {
+        engine = App.Engine;
+        InitializeComponent();
+        Root.RequestedTheme = AppTheme.CurrentElementTheme;
+        ApplyChrome();
+        waitItemId = App.WaitItemId;
+        MiClipboard.IsChecked = engine.State.ClipboardMonitor;
+        sortColumn = string.IsNullOrEmpty(engine.State.SortColumn) ? "Added" : engine.State.SortColumn;
+        sortAscending = engine.State.SortAscending;
+        MiCategories.IsChecked = engine.State.ShowCategories;
+        ApplyCategoriesVisibility();
+        UpdateSortIndicators();
+
+        timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(500);
+        timer.Tick += OnTick;
+
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    // Single accent colour for the chrome, category icons, badges and list header.
+    private void ApplyChrome()
+    {
+        MenuBorder.Background = AppTheme.AccentSoftBrush;
+        MenuBorder.BorderBrush = AppTheme.AccentBorderBrush;
+        ToolbarBorder.BorderBrush = AppTheme.AccentBorderBrush;
+        ListHeaderBorder.Background = AppTheme.AccentSoftBrush;
+        ListHeaderBorder.BorderBrush = AppTheme.AccentBorderBrush;
+        StatusBorder.Background = AppTheme.AccentSoftBrush;
+        StatusBorder.BorderBrush = AppTheme.AccentBorderBrush;
+        AppTheme.ApplyAccentButtonResources(Root);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (CategoryList.SelectedIndex < 0) CategoryList.SelectedIndex = 0;
+        RefreshRows();
+        UpdateStatus();
+        if (!timer.IsRunning) timer.Start();
+        _ = InitClipboardAsync();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        timer.Stop();
+    }
+
+    private async Task InitClipboardAsync()
+    {
+        lastClipText = await GetClipboardTextAsync();
+    }
+
+    private async void OnTick(DispatcherQueueTimer sender, object args)
+    {
+        engine.SampleSpeeds();
+        tickCount++;
+        if (engine.State.ClipboardMonitor && tickCount % 2 == 0 && !clipBusy)
+            await CheckClipboardAsync();
+        CheckScheduler();
+        RefreshRows();
+        UpdateStatus();
+
+        if (waitItemId != null)
+        {
+            DownloadItem it = engine.FindItem(waitItemId);
+            if (it == null || it.Status == "Completed" || it.Status == "Error")
+            {
+                waitItemId = null;
+                App.MainWindow?.Close();
+            }
+        }
+    }
+
+    // ---------- list and categories ----------
+
+    private string SelectedCategory => (CategoryList.SelectedItem as CategoryVm)?.Key ?? "All";
+
+    private static bool Matches(DownloadItem it, string cat)
+    {
+        if (cat == "All") return true;
+        if (cat == "Errors") return it.Status == "Error";
+        return it.Status == cat;
+    }
+
+    private static void SetCount(CategoryVm c, int n)
+    {
+        if (c.Count != n) c.Count = n;
+    }
+
+    private void RefreshRows()
+    {
+        List<DownloadItem> snap = engine.SnapshotItems();
+        int cAll = 0, cDown = 0, cQueued = 0, cPaused = 0, cDone = 0, cErr = 0;
+        foreach (DownloadItem it in snap)
+        {
+            cAll++;
+            switch (it.Status)
+            {
+                case "Downloading": cDown++; break;
+                case "Queued": cQueued++; break;
+                case "Paused": cPaused++; break;
+                case "Completed": cDone++; break;
+                case "Error": cErr++; break;
+            }
+        }
+        SetCount(Categories[0], cAll);
+        SetCount(Categories[1], cDown);
+        SetCount(Categories[2], cQueued);
+        SetCount(Categories[3], cPaused);
+        SetCount(Categories[4], cDone);
+        SetCount(Categories[5], cErr);
+
+        string cat = SelectedCategory;
+        List<DownloadItem> match = new List<DownloadItem>();
+        foreach (DownloadItem it in snap)
+        {
+            if (Matches(it, cat)) match.Add(it);
+        }
+        lock (engine.Sync)
+        {
+            match.Sort(CompareItems);
+        }
+
+        bool same = match.Count == Rows.Count;
+        if (same)
+        {
+            for (int i = 0; i < match.Count; i++)
+            {
+                if (Rows[i].Id != match[i].Id) { same = false; break; }
+            }
+        }
+
+        if (!same)
+        {
+            suppressSelection = true;
+            Rows.Clear();
+            foreach (DownloadItem it in match)
+            {
+                DownloadRow row = new DownloadRow(it.Id);
+                ApplyRow(row, it);
+                Rows.Add(row);
+            }
+            DownloadList.SelectedItem = null;
+            if (selectedId != null)
+            {
+                foreach (DownloadRow r in Rows)
+                {
+                    if (r.Id == selectedId) { DownloadList.SelectedItem = r; break; }
+                }
+            }
+            suppressSelection = false;
+        }
+        else
+        {
+            for (int i = 0; i < match.Count; i++) ApplyRow(Rows[i], match[i]);
+        }
+
+        EmptyText.Visibility = Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------- sorting ----------
+
+    private static double ProgressOf(DownloadItem it)
+    {
+        long done = it.TotalDone();
+        if (it.FileSize > 0 && it.RangeSupported) return Math.Min(100.0, done * 100.0 / it.FileSize);
+        if (it.Status == "Completed") return 100;
+        return -1;
+    }
+
+    private static long EtaSeconds(DownloadItem it)
+    {
+        if (it.Status == "Downloading" && it.SpeedBps > 0 && it.RangeSupported && it.FileSize > it.TotalDone())
+            return (it.FileSize - it.TotalDone()) / it.SpeedBps;
+        return long.MaxValue;
+    }
+
+    private int CompareItems(DownloadItem a, DownloadItem b)
+    {
+        int c;
+        switch (sortColumn)
+        {
+            case "Name":
+                c = string.Compare(a.FileName ?? "", b.FileName ?? "", StringComparison.OrdinalIgnoreCase);
+                break;
+            case "Size":
+                c = a.FileSize.CompareTo(b.FileSize);
+                break;
+            case "Progress":
+                c = ProgressOf(a).CompareTo(ProgressOf(b));
+                break;
+            case "Status":
+                c = string.Compare(a.Status ?? "", b.Status ?? "", StringComparison.OrdinalIgnoreCase);
+                break;
+            case "Speed":
+                c = a.SpeedBps.CompareTo(b.SpeedBps);
+                break;
+            case "Eta":
+                c = EtaSeconds(a).CompareTo(EtaSeconds(b));
+                break;
+            case "Path":
+                c = string.Compare(a.SaveDir ?? "", b.SaveDir ?? "", StringComparison.OrdinalIgnoreCase);
+                break;
+            case "Url":
+                c = string.Compare(a.Url ?? "", b.Url ?? "", StringComparison.OrdinalIgnoreCase);
+                break;
+            default:
+                c = a.AddedTicks.CompareTo(b.AddedTicks);
+                break;
+        }
+        if (c == 0) c = a.AddedTicks.CompareTo(b.AddedTicks);
+        if (c == 0) c = string.CompareOrdinal(a.Id ?? "", b.Id ?? "");
+        return sortAscending ? c : -c;
+    }
+
+    private void OnSortClick(object sender, RoutedEventArgs e)
+    {
+        string col = (sender as FrameworkElement)?.Tag as string;
+        if (string.IsNullOrEmpty(col)) return;
+        bool asc = col == sortColumn ? !sortAscending : true;
+        SetSort(col, asc);
+    }
+
+    private void OnSortAdded(object sender, RoutedEventArgs e) => SetSort("Added", true);
+
+    private void SetSort(string col, bool asc)
+    {
+        sortColumn = col;
+        sortAscending = asc;
+        engine.State.SortColumn = col;
+        engine.State.SortAscending = asc;
+        engine.Save();
+        UpdateSortIndicators();
+        RefreshRows();
+    }
+
+    private void UpdateSortIndicators()
+    {
+        SetHeader(HdrName, "File name", "Name");
+        SetHeader(HdrSize, "Size", "Size");
+        SetHeader(HdrProgress, "Progress", "Progress");
+        SetHeader(HdrStatus, "Status", "Status");
+        SetHeader(HdrSpeed, "Speed", "Speed");
+        SetHeader(HdrEta, "Time left", "Eta");
+        SetHeader(HdrPath, "Save path", "Path");
+        SetHeader(HdrUrl, "URL", "Url");
+    }
+
+    private void SetHeader(Button b, string text, string col)
+    {
+        string arrow = col == sortColumn ? (sortAscending ? " \u25B2" : " \u25BC") : "";
+        string value = text + arrow;
+        if (!Equals(b.Content, value)) b.Content = value;
+    }
+
+    // ---------- categories visibility ----------
+
+    private void OnToggleCategories(object sender, RoutedEventArgs e)
+    {
+        engine.State.ShowCategories = MiCategories.IsChecked;
+        engine.Save();
+        ApplyCategoriesVisibility();
+    }
+
+    private void ApplyCategoriesVisibility()
+    {
+        bool show = engine.State.ShowCategories;
+        MiCategories.IsChecked = show;
+        SidebarBorder.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        SidebarColumn.Width = new GridLength(show ? 212 : 0);
+    }
+
+    // ---------- find ----------
+
+    private async void OnFind(object sender, RoutedEventArgs e) => await ShowFindAsync();
+
+    private void OnFindAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        _ = ShowFindAsync();
+    }
+
+    private void OnFindNext(object sender, RoutedEventArgs e) => FindNext();
+
+    private void OnFindNextAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        FindNext();
+    }
+
+    private async Task ShowFindAsync()
+    {
+        string term = await Dialogs.FindAsync(App.MainWindow, findTerm);
+        if (term == null) return;
+        term = term.Trim();
+        if (term.Length == 0) return;
+        findTerm = term;
+        FindNext();
+    }
+
+    private void FindNext()
+    {
+        if (string.IsNullOrEmpty(findTerm))
+        {
+            _ = ShowFindAsync();
+            return;
+        }
+        if (Rows.Count == 0)
+        {
+            _ = ShowMessageAsync("No downloads in this list.");
+            return;
+        }
+        int start = 0;
+        if (selectedId != null)
+        {
+            for (int i = 0; i < Rows.Count; i++)
+            {
+                if (Rows[i].Id == selectedId) { start = i + 1; break; }
+            }
+        }
+        for (int n = 0; n < Rows.Count; n++)
+        {
+            int i = (start + n) % Rows.Count;
+            DownloadRow r = Rows[i];
+            string hay = (r.Name ?? "") + "\n" + (r.UrlText ?? "") + "\n" + (r.PathText ?? "") + "\n" + (r.StatusText ?? "");
+            if (hay.IndexOf(findTerm, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                DownloadList.SelectedItem = r;
+                selectedId = r.Id;
+                DownloadList.ScrollIntoView(r);
+                return;
+            }
+        }
+        _ = ShowMessageAsync("No match for \"" + findTerm + "\".");
+    }
+
+    // ---------- export and import of the download list ----------
+
+    private static string CleanField(string value)
+    {
+        return (value ?? "").Replace("\t", " ").Replace("\r", " ").Replace("\n", " ").Trim();
+    }
+
+    private async void OnExportList(object sender, RoutedEventArgs e)
+    {
+        List<DownloadItem> snap = engine.SnapshotItems();
+        if (snap.Count == 0)
+        {
+            await ShowMessageAsync("The download list is empty.");
+            return;
+        }
+        string path = await Dialogs.PickSaveTextAsync(App.MainWindow, "idm-download-list");
+        if (string.IsNullOrEmpty(path)) return;
+        try
+        {
+            List<string> lines = new List<string>();
+            lines.Add("# Local IDM download list, version 1");
+            lines.Add("# URL\tFile name\tSave folder\tStatus");
+            lock (engine.Sync)
+            {
+                foreach (DownloadItem it in snap)
+                {
+                    lines.Add(CleanField(it.Url) + "\t" + CleanField(it.FileName) + "\t" + CleanField(it.SaveDir) + "\t" + CleanField(it.Status));
+                }
+            }
+            File.WriteAllLines(path, lines, new UTF8Encoding(false));
+            await ShowMessageAsync("Exported " + snap.Count + " download(s) to:\n" + path);
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageAsync("Could not export the list: " + ex.Message);
+        }
+    }
+
+    private static List<(string Url, string Name, string Folder)> ParseImportLines(string[] lines)
+    {
+        List<(string Url, string Name, string Folder)> list = new List<(string Url, string Name, string Folder)>();
+        if (lines == null) return list;
+        foreach (string raw in lines)
+        {
+            string line = (raw ?? "").Trim();
+            if (line.Length == 0 || line.StartsWith("#")) continue;
+            if (line.Contains('\t'))
+            {
+                string[] parts = line.Split('\t');
+                string url = parts[0].Trim();
+                if (!Dialogs.IsUrl(url)) continue;
+                string name = parts.Length > 1 ? parts[1].Trim() : "";
+                string folder = parts.Length > 2 ? parts[2].Trim() : "";
+                list.Add((url, name, folder));
+            }
+            else
+            {
+                foreach (string u in ExtractUrls(line)) list.Add((u, "", ""));
+            }
+        }
+        return list;
+    }
+
+    private async void OnImportList(object sender, RoutedEventArgs e)
+    {
+        string path = await Dialogs.PickOpenTextAsync(App.MainWindow);
+        if (string.IsNullOrEmpty(path)) return;
+        try
+        {
+            List<(string Url, string Name, string Folder)> entries = ParseImportLines(File.ReadAllLines(path));
+            if (entries.Count == 0)
+            {
+                await ShowMessageAsync("No download URLs were found in the file.");
+                return;
+            }
+            HashSet<string> existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DownloadItem it in engine.SnapshotItems()) existing.Add(it.Url ?? "");
+            int added = 0, skipped = 0;
+            foreach (var en in entries)
+            {
+                if (!existing.Add(en.Url)) { skipped++; continue; }
+                string folder = string.IsNullOrEmpty(en.Folder) ? DefaultDir() : en.Folder;
+                if (engine.AddDownload(en.Url, folder, en.Name, false, engine.State.DefaultConnections) != null) added++;
+            }
+            RefreshRows();
+            string msg = "Imported " + added + " download(s).";
+            if (skipped > 0) msg += " Skipped " + skipped + " URL(s) that were already in the list.";
+            await ShowMessageAsync(msg);
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageAsync("Could not import the list: " + ex.Message);
+        }
+    }
+
+    private void ApplyRow(DownloadRow row, DownloadItem it)
+    {
+        string name, url, dir, status, err;
+        long size, done = 0, speed;
+        bool range;
+        lock (engine.Sync)
+        {
+            name = it.FileName;
+            url = it.Url;
+            dir = it.SaveDir;
+            status = it.Status;
+            err = it.Error;
+            size = it.FileSize;
+            range = it.RangeSupported;
+            speed = it.SpeedBps;
+            if (it.Segments != null)
+            {
+                foreach (Segment s in it.Segments) done += s.Done;
+            }
+        }
+
+        double pct = (size > 0 && range) ? Math.Min(100.0, done * 100.0 / size) : -1;
+        if (pct < 0 && status == "Completed") pct = 100;
+        string progress = pct >= 0 ? ((int)pct) + "%" : "-";
+
+        string statusText = status;
+        if (status == "Error" && !string.IsNullOrEmpty(err)) statusText = "Error: " + err;
+        string speedText = status == "Downloading" && speed > 0 ? DownloadEngine.FormatSpeed(speed) : "-";
+        string etaText = "-";
+        if (status == "Downloading" && speed > 0 && range && size > done)
+            etaText = Ui.Eta((size - done) / speed);
+
+        row.Name = string.IsNullOrEmpty(name) ? "(resolving)" : name;
+        row.SizeText = size > 0 ? DownloadEngine.FormatSize(size) : "-";
+        row.ProgressValue = pct >= 0 ? pct : 0;
+        row.ProgressText = progress;
+        row.StatusText = statusText;
+        row.StatusBrush = AppTheme.AccentTextBrush;
+        row.SpeedText = speedText;
+        row.EtaText = etaText;
+        row.PathText = dir ?? "";
+        row.UrlText = url ?? "";
+        row.Glyph = Ui.StatusGlyph(status);
+        row.BarBrush = AppTheme.AccentBrush;
+    }
+
+    private void UpdateStatus()
+    {
+        List<DownloadItem> snap = engine.SnapshotItems();
+        long totalSpeed = 0;
+        int activeCount = 0;
+        foreach (DownloadItem it in snap)
+        {
+            if (it.Status == "Downloading") { totalSpeed += it.SpeedBps; activeCount++; }
+        }
+        bool clipOn = engine.State.ClipboardMonitor;
+        SetText(ClipText, "Clipboard monitor: " + (clipOn ? "On" : "Off"));
+        ClipText.Foreground = clipOn ? AppTheme.AccentTextBrush : AppTheme.NeutralSecondaryBrush;
+        SetText(ItemsText, "Items: " + snap.Count + " | Active: " + activeCount);
+        ItemsText.Foreground = AppTheme.NeutralTextBrush;
+        SetText(SpeedText, "Total speed: " + DownloadEngine.FormatSpeed(totalSpeed));
+        SpeedText.Foreground = AppTheme.AccentTextBrush;
+        bool schedOn = engine.State.SchedulerEnabled;
+        SetText(SchedulerText, "Scheduler: " + (schedOn ? "On" : "Off"));
+        SchedulerText.Foreground = schedOn ? AppTheme.AccentTextBrush : AppTheme.NeutralSecondaryBrush;
+        if (engine.State.SpeedLimitKBps > 0)
+        {
+            SetText(LimitText, "Limit: " + engine.State.SpeedLimitKBps + " KB/s");
+            LimitText.Foreground = AppTheme.AccentTextBrush;
+        }
+        else
+        {
+            SetText(LimitText, "Limit: unlimited");
+            LimitText.Foreground = AppTheme.NeutralSecondaryBrush;
+        }
+    }
+
+    private static void SetText(TextBlock tb, string text)
+    {
+        if (tb.Text != text) tb.Text = text;
+    }
+
+    private void OnCategoryChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CategoryList.SelectedItem is CategoryVm) RefreshRows();
+    }
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (suppressSelection) return;
+        selectedId = (DownloadList.SelectedItem as DownloadRow)?.Id;
+    }
+
+    private DownloadItem SelectedItem()
+    {
+        if (selectedId == null) return null;
+        return engine.FindItem(selectedId);
+    }
+
+    private static T FindAncestor<T>(DependencyObject d) where T : DependencyObject
+    {
+        while (d != null)
+        {
+            if (d is T t) return t;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return null;
+    }
+
+    private void OnListRightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        ListViewItem item = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
+        if (item != null && item.DataContext is DownloadRow row)
+            DownloadList.SelectedItem = row;
+    }
+
+    private void OnListDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        ListViewItem item = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
+        if (item == null) return;
+        e.Handled = true;
+        if (item.DataContext is DownloadRow row) DownloadList.SelectedItem = row;
+        ShowDetails();
+    }
+
+    // ---------- toolbar and menu actions ----------
+
+    private string DefaultDir()
+    {
+        if (!string.IsNullOrEmpty(engine.State.DefaultSaveDir)) return engine.State.DefaultSaveDir;
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    private async void OnAddUrl(object sender, RoutedEventArgs e)
+    {
+        string clip = await GetClipboardTextAsync();
+        string initial = Dialogs.IsUrl(clip) ? clip.Trim() : "";
+        AddUrlResult r = await Dialogs.AddUrlAsync(App.MainWindow, initial, DefaultDir(),
+            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically);
+        if (r == null) return;
+        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections);
+        if (it == null) await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
+        RefreshRows();
+    }
+
+    private async void OnAddBatch(object sender, RoutedEventArgs e)
+    {
+        BatchResult r = await Dialogs.BatchAsync(App.MainWindow, DefaultDir(),
+            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically);
+        if (r == null) return;
+        AddUrls(r.Urls, r.Folder, r.StartNow, r.Connections);
+    }
+
+    private async void OnBatchFromClipboard(object sender, RoutedEventArgs e)
+    {
+        string text = await GetClipboardTextAsync();
+        if (string.IsNullOrEmpty(text))
+        {
+            await ShowMessageAsync("The clipboard is empty.");
+            return;
+        }
+        int added = AddUrls(ExtractUrls(text), DefaultDir(), true, engine.State.DefaultConnections);
+        await ShowMessageAsync("Added " + added + " URL(s) from the clipboard.");
+    }
+
+    private int AddUrls(List<string> urls, string dir, bool startNow, int conn)
+    {
+        int added = 0;
+        foreach (string u in urls)
+        {
+            if (engine.AddDownload(u, dir, "", startNow, conn) != null) added++;
+        }
+        RefreshRows();
+        return added;
+    }
+
+    private static List<string> ExtractUrls(string text)
+    {
+        List<string> result = new List<string>();
+        if (string.IsNullOrEmpty(text)) return result;
+        foreach (Match m in Regex.Matches(text, @"(?:https?|ftp)://[^\s""'<>]+", RegexOptions.IgnoreCase))
+        {
+            string u = m.Value.TrimEnd('.', ',', ')', ']');
+            if (!result.Contains(u)) result.Add(u);
+        }
+        return result;
+    }
+
+    private void OnToggleClipboard(object sender, RoutedEventArgs e)
+    {
+        engine.State.ClipboardMonitor = MiClipboard.IsChecked;
+        engine.Save();
+        UpdateStatus();
+    }
+
+    private async void OnSpeedLimit(object sender, RoutedEventArgs e)
+    {
+        SpeedLimitResult r = await Dialogs.SpeedLimitAsync(App.MainWindow, engine.State.SpeedLimitKBps);
+        if (r == null) return;
+        engine.State.SpeedLimitKBps = r.Limit;
+        engine.Save();
+        UpdateStatus();
+    }
+
+    // ---------- scheduler ----------
+
+    private async void OnScheduler(object sender, RoutedEventArgs e)
+    {
+        SchedulerResult r = await Dialogs.SchedulerAsync(App.MainWindow, engine.State);
+        if (r == null) return;
+        engine.State.SchedulerEnabled = r.Enabled;
+        engine.State.ScheduleStart = r.StartEnabled;
+        engine.State.ScheduleStartTime = r.StartTime;
+        engine.State.ScheduleStop = r.StopEnabled;
+        engine.State.ScheduleStopTime = r.StopTime;
+        engine.State.ScheduleDays = r.Days;
+        engine.State.ScheduleStopAction = r.StopAction;
+        engine.Save();
+        lastSchedulerStartDay = "";
+        lastSchedulerStopDay = "";
+        UpdateStatus();
+    }
+
+    private static bool SchedulerDayOn(string days, DayOfWeek day)
+    {
+        if (string.IsNullOrEmpty(days)) return true;
+        int iso = day == DayOfWeek.Sunday ? 7 : (int)day;
+        string key = iso.ToString();
+        foreach (string part in days.Split(','))
+        {
+            if (part.Trim() == key) return true;
+        }
+        return false;
+    }
+
+    private void CheckScheduler()
+    {
+        if (!engine.State.SchedulerEnabled) return;
+        DateTime now = DateTime.Now;
+        string today = now.ToString("yyyy-MM-dd");
+        string hm = now.ToString("HH:mm");
+        if (!SchedulerDayOn(engine.State.ScheduleDays, now.DayOfWeek)) return;
+
+        if (engine.State.ScheduleStart && hm == (engine.State.ScheduleStartTime ?? "") && lastSchedulerStartDay != today)
+        {
+            lastSchedulerStartDay = today;
+            engine.StartQueued();
+        }
+
+        if (engine.State.ScheduleStop && hm == (engine.State.ScheduleStopTime ?? "") && lastSchedulerStopDay != today)
+        {
+            lastSchedulerStopDay = today;
+            engine.PauseAll();
+            if (string.Equals(engine.State.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase))
+            {
+                engine.Save();
+                App.MainWindow?.Close();
+            }
+        }
+    }
+
+    private async void OnOptions(object sender, RoutedEventArgs e)
+    {
+        OptionsResult r = await Dialogs.OptionsAsync(App.MainWindow, engine.State, DefaultDir());
+        if (r == null) return;
+        string oldTheme = engine.State.Theme ?? "system";
+        string oldAccent = engine.State.Accent ?? "system";
+        engine.State.DefaultSaveDir = r.Folder;
+        engine.State.DefaultConnections = r.Connections;
+        engine.State.StartDownloadsAutomatically = r.StartAutomatically;
+        engine.State.ClipboardMonitor = r.Clipboard;
+        engine.State.SpeedLimitKBps = r.SpeedLimit;
+        engine.State.Theme = r.Theme ?? "system";
+        engine.State.Accent = r.Accent ?? "system";
+        MiClipboard.IsChecked = engine.State.ClipboardMonitor;
+        engine.Save();
+        if (oldTheme != engine.State.Theme || oldAccent != engine.State.Accent)
+        {
+            // Rebuild the main page and dialogs with the new theme and accent.
+            App.ApplyThemeAndReload();
+            return;
+        }
+        lastClipText = await GetClipboardTextAsync();
+        UpdateStatus();
+    }
+
+    private async void OnAbout(object sender, RoutedEventArgs e)
+    {
+        await Dialogs.AboutAsync(App.MainWindow);
+    }
+
+    private void OnExit(object sender, RoutedEventArgs e)
+    {
+        App.MainWindow?.Close();
+    }
+
+    private void OnStartSelected(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it != null) engine.StartItem(it);
+        RefreshRows();
+    }
+
+    private void OnPauseSelected(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it != null) engine.PauseItem(it);
+        RefreshRows();
+    }
+
+    private void OnRestartSelected(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it != null) engine.RestartItem(it);
+        RefreshRows();
+    }
+
+    private void OnRemoveSelected(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it != null)
+        {
+            engine.RemoveItem(it);
+            selectedId = null;
+        }
+        RefreshRows();
+    }
+
+    private void OnStopAll(object sender, RoutedEventArgs e)
+    {
+        engine.PauseAll();
+        RefreshRows();
+    }
+
+    private void OnStartQueued(object sender, RoutedEventArgs e)
+    {
+        engine.StartQueued();
+        RefreshRows();
+    }
+
+    private void OnRemoveCompleted(object sender, RoutedEventArgs e)
+    {
+        engine.DeleteCompleted();
+        RefreshRows();
+    }
+
+    private void OnRefresh(object sender, RoutedEventArgs e)
+    {
+        RefreshRows();
+        UpdateStatus();
+    }
+
+    private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        RefreshRows();
+        UpdateStatus();
+        args.Handled = true;
+    }
+
+    private void OnViewCategory(object sender, RoutedEventArgs e)
+    {
+        string key = (sender as MenuFlyoutItem)?.Tag as string;
+        if (string.IsNullOrEmpty(key)) return;
+        foreach (CategoryVm c in Categories)
+        {
+            if (c.Key == key) { CategoryList.SelectedItem = c; break; }
+        }
+    }
+
+    private void ShowDetails()
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null)
+        {
+            _ = ShowMessageAsync("Select a download first.");
+            return;
+        }
+        if (App.DetailsWindows.TryGetValue(it.Id, out DetailsWindow existing))
+        {
+            existing.Activate();
+            return;
+        }
+        DetailsWindow d = new DetailsWindow(engine, it);
+        App.DetailsWindows[it.Id] = d;
+        d.Activate();
+    }
+
+    private void OnDetails(object sender, RoutedEventArgs e) => ShowDetails();
+
+    private void OnOpenFile(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null) return;
+        try
+        {
+            string path = Path.Combine(it.SaveDir, it.FileName);
+            if (File.Exists(path))
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(path) { UseShellExecute = true };
+                Process.Start(psi);
+            }
+        }
+        catch { }
+    }
+
+    private void OnOpenFolder(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null) return;
+        try
+        {
+            string path = Path.Combine(it.SaveDir, it.FileName ?? "");
+            if (File.Exists(path))
+            {
+                Process.Start("explorer.exe", "/select,\"" + path + "\"");
+            }
+            else if (Directory.Exists(it.SaveDir))
+            {
+                Process.Start("explorer.exe", "\"" + it.SaveDir + "\"");
+            }
+        }
+        catch { }
+    }
+
+    private void OnCopyUrl(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null) return;
+        NativeClipboard.SetText(it.Url);
+    }
+
+    // ---------- clipboard ----------
+
+    private static Task<string> GetClipboardTextAsync()
+    {
+        return Task.FromResult(NativeClipboard.GetText());
+    }
+
+    private async Task CheckClipboardAsync()
+    {
+        clipBusy = true;
+        try
+        {
+            string text = await GetClipboardTextAsync();
+            if (string.IsNullOrEmpty(text) || text == lastClipText) return;
+            lastClipText = text;
+            List<string> urls = ExtractUrls(text);
+            if (urls.Count == 0) return;
+            string url = urls[0];
+            foreach (DownloadItem it in engine.SnapshotItems())
+            {
+                if (string.Equals(it.Url, url, StringComparison.OrdinalIgnoreCase)) return;
+            }
+            engine.AddDownload(url, DefaultDir(), "", true, engine.State.DefaultConnections);
+        }
+        finally
+        {
+            clipBusy = false;
+        }
+    }
+
+    private async Task ShowMessageAsync(string text)
+    {
+        try
+        {
+            ContentDialog d = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = AppTheme.CurrentElementTheme,
+                Title = "Local IDM",
+                Content = text,
+                CloseButtonText = "OK",
+            };
+            AppTheme.ApplyAccentButtonResources(d);
+            await d.ShowAsync();
+        }
+        catch { }
+    }
+}

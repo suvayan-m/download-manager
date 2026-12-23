@@ -1,8 +1,9 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Xml.Serialization;
 
-namespace LocalIdm
+namespace LocalIDM
 {
     [Serializable]
     public class Segment
@@ -54,5 +55,19 @@ namespace LocalIdm
         public int DefaultConnections = 8;
         public string DefaultSaveDir = "";
         public bool StartDownloadsAutomatically = true;
+        public string Theme = "system";       // system, light, dark
+        public string Accent = "system";      // system, blue, teal, green, purple, magenta, orange, red, slate
+        public string SortColumn = "Added";   // Added, Name, Size, Progress, Status, Speed, Eta, Path, Url
+        public bool SortAscending = true;
+        public bool ShowCategories = true;
+
+        // Scheduler: runs while the app is open, local time, 24-hour HH:mm.
+        public bool SchedulerEnabled = false;
+        public bool ScheduleStart = true;
+        public string ScheduleStartTime = "01:00";
+        public bool ScheduleStop = false;
+        public string ScheduleStopTime = "06:00";
+        public string ScheduleDays = "1,2,3,4,5,6,7";   // ISO day numbers: 1=Mon ... 7=Sun
+        public string ScheduleStopAction = "Stop";      // Stop or Exit
     }
 }

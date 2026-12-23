@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "LocalIDM (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "LocalIDM (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Application
+    x:Class="LocalIDM.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LocalIDM">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F4F5F7" />
+                    <SolidColorBrush x:Key="AppSurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppSurfaceAltBrush" Color="#EEF1F5" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#CDD5DF" />
+                    <SolidColorBrush x:Key="AppDividerBrush" Color="#DCE2EA" />
+                    <SolidColorBrush x:Key="AppTextBrush" Color="#232A33" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#5E6A78" />
+                    <SolidColorBrush x:Key="AppBarTrackBrush" Color="#E2E7EE" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1B1F24" />
+                    <SolidColorBrush x:Key="AppSurfaceBrush" Color="#242930" />
+                    <SolidColorBrush x:Key="AppSurfaceAltBrush" Color="#20252B" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#3A424D" />
+                    <SolidColorBrush x:Key="AppDividerBrush" Color="#343B45" />
+                    <SolidColorBrush x:Key="AppTextBrush" Color="#ECEEF1" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#A9B3BF" />
+                    <SolidColorBrush x:Key="AppBarTrackBrush" Color="#3A424D" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#000000" />
+                    <SolidColorBrush x:Key="AppSurfaceBrush" Color="#000000" />
+                    <SolidColorBrush x:Key="AppSurfaceAltBrush" Color="#0A0A0A" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppDividerBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppBarTrackBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
