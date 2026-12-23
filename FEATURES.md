@@ -79,7 +79,9 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Update / test URLs before download | Pending | No URL refresh or freshness check. |
 | FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
 | Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
-| Proxy settings | Pending | Manual proxy, proxy login, proxy exceptions, auto-detect from Internet Explorer. |
+| Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. |
+| Proxy exceptions list | Pending | No per-host bypass list. |
+| Auto-detect proxy from Internet Explorer / "Find" | Pending | Proxy must be entered manually. |
 | Site logins / authentication | Pending | No username/password UI for protected sites or per-directory logins. |
 | Cookies | Pending | No cookie storage or cookie options. |
 | Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
@@ -137,7 +139,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 ## 5. Options and settings
 
 IDM has nine Options tabs. Local IDM has an Options dialog with Appearance,
-General and Speed Limiter sections.
+General, Speed Limiter and Proxy sections.
 
 | IDM tab / setting | Status | Notes |
 | --- | --- | --- |
@@ -164,7 +166,8 @@ General and Speed Limiter sections.
 | Downloads: hide / show download dialogs | Pending | Show start, progress and complete dialog options. |
 | Downloads: ignore file modification time | Pending | No resume option for changed file times. |
 | Downloads: run antivirus after download | Pending | No program-to-run setting. |
-| Proxy / Firewall | Pending | Proxy server, port, login, exceptions, "Find" from IE/Netscape, PASV. |
+| Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
+| Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Pending | Not implemented. |
 | Site Logins | Pending | List of URL + username/password pairs. |
 | Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
 | Sounds | Pending | Sound file per download event, browse, test. |
@@ -296,5 +299,8 @@ All Site Grabber features are **Pending**.
   minute; it does not run in the background.
 - Clipboard monitor adds only the first new URL found on the clipboard.
 - The empty `.idm-temp` folder can remain in the save folder after downloads.
+- The proxy user name and password are stored in `state.xml` as plain text.
+  Only one manual HTTP proxy is supported; there is no bypass list or proxy
+  auto-detection.
 - The app uses a debug package identity through `winapp run` or `dotnet run`.
   For distribution it still needs an MSIX package and signature.

@@ -69,5 +69,13 @@ namespace LocalIDM
         public string ScheduleStopTime = "06:00";
         public string ScheduleDays = "1,2,3,4,5,6,7";   // ISO day numbers: 1=Mon ... 7=Sun
         public string ScheduleStopAction = "Stop";      // Stop or Exit
+
+        // Proxy: manual HTTP proxy for downloads.
+        public bool UseProxy = false;
+        public string ProxyHost = "";
+        public int ProxyPort = 8080;
+        public string ProxyUser = "";
+        public string ProxyPassword = "";
+        public bool ProxyBypassLocal = true;
     }
 }

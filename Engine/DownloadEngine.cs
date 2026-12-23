@@ -97,6 +97,12 @@ namespace LocalIDM
                     copy.ScheduleStopTime = State.ScheduleStopTime ?? "06:00";
                     copy.ScheduleDays = string.IsNullOrEmpty(State.ScheduleDays) ? "1,2,3,4,5,6,7" : State.ScheduleDays;
                     copy.ScheduleStopAction = State.ScheduleStopAction ?? "Stop";
+                    copy.UseProxy = State.UseProxy;
+                    copy.ProxyHost = State.ProxyHost ?? "";
+                    copy.ProxyPort = State.ProxyPort > 0 && State.ProxyPort <= 65535 ? State.ProxyPort : 8080;
+                    copy.ProxyUser = State.ProxyUser ?? "";
+                    copy.ProxyPassword = State.ProxyPassword ?? "";
+                    copy.ProxyBypassLocal = State.ProxyBypassLocal;
                     copy.Items = new List<DownloadItem>(State.Items);
                     string tmp = StatePath + ".tmp";
                     using (FileStream fs = File.Create(tmp))
@@ -541,14 +547,42 @@ namespace LocalIDM
             Save();
         }
 
-        private void ResolveMeta(DownloadItem item)
+        private IWebProxy BuildProxy()
         {
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(item.Url);
+            AppState s = State;
+            if (s == null || !s.UseProxy) return null;
+            string host = (s.ProxyHost ?? "").Trim();
+            if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) host = host.Substring(7);
+            else if (host.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) host = host.Substring(8);
+            host = host.Trim().TrimEnd('/');
+            if (host.Length == 0) return null;
+            int port = s.ProxyPort > 0 && s.ProxyPort <= 65535 ? s.ProxyPort : 8080;
+            Uri uri = new Uri("http://" + host + ":" + port);
+            WebProxy proxy = new WebProxy(uri);
+            proxy.BypassProxyOnLocal = s.ProxyBypassLocal;
+            string user = s.ProxyUser ?? "";
+            string pass = s.ProxyPassword ?? "";
+            if (user.Length > 0 || pass.Length > 0)
+                proxy.Credentials = new NetworkCredential(user, pass);
+            return proxy;
+        }
+
+        private HttpWebRequest CreateRequest(string url, int timeoutMs, int readWriteTimeoutMs)
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "GET";
             req.UserAgent = UserAgent;
             req.AllowAutoRedirect = true;
-            req.Timeout = 30000;
-            req.ReadWriteTimeout = 30000;
+            req.Timeout = timeoutMs;
+            req.ReadWriteTimeout = readWriteTimeoutMs;
+            IWebProxy proxy = BuildProxy();
+            if (proxy != null) req.Proxy = proxy;
+            return req;
+        }
+
+        private void ResolveMeta(DownloadItem item)
+        {
+            HttpWebRequest req = CreateRequest(item.Url, 30000, 30000);
             req.AddRange(0, 0);
 
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
@@ -666,12 +700,7 @@ namespace LocalIDM
             long segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
             if (segLen >= 0 && seg.Done >= segLen) return;
 
-            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(item.Url);
-            req.Method = "GET";
-            req.UserAgent = UserAgent;
-            req.AllowAutoRedirect = true;
-            req.Timeout = 30000;
-            req.ReadWriteTimeout = 60000;
+            HttpWebRequest req = CreateRequest(item.Url, 30000, 60000);
             if (item.RangeSupported)
             {
                 req.AddRange(seg.Start + seg.Done, seg.End);

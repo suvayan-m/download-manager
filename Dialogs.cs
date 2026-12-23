@@ -34,6 +34,9 @@ public sealed class OptionsResult
     public bool StartAutomatically, Clipboard;
     public int SpeedLimit;
     public string Theme, Accent;
+    public bool UseProxy, ProxyBypassLocal;
+    public string ProxyHost, ProxyUser, ProxyPassword;
+    public int ProxyPort;
 }
 
 public sealed class SpeedLimitResult
@@ -351,6 +354,58 @@ public static class Dialogs
         };
         NumberBox nbLimit = IntBox(state.SpeedLimitKBps, 0, 1048576);
 
+        CheckBox cbUseProxy = new CheckBox { Content = "Use a proxy server", IsChecked = state.UseProxy };
+        TextBox tbProxyHost = new TextBox
+        {
+            Text = state.ProxyHost ?? "",
+            PlaceholderText = "proxy.example.com",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        NumberBox nbProxyPort = IntBox(state.ProxyPort > 0 ? state.ProxyPort : 8080, 1, 65535);
+        TextBox tbProxyUser = new TextBox
+        {
+            Text = state.ProxyUser ?? "",
+            PlaceholderText = "Optional",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        PasswordBox pbProxyPass = new PasswordBox
+        {
+            Password = state.ProxyPassword ?? "",
+            PlaceholderText = "Optional",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        CheckBox cbProxyBypass = new CheckBox
+        {
+            Content = "Do not use the proxy for local addresses",
+            IsChecked = state.ProxyBypassLocal,
+        };
+
+        StackPanel proxy = new StackPanel { Spacing = 10 };
+        proxy.Children.Add(cbUseProxy);
+        proxy.Children.Add(Row("Proxy host:", tbProxyHost));
+        proxy.Children.Add(Row("Port:", nbProxyPort));
+        proxy.Children.Add(Row("User name (optional):", tbProxyUser));
+        proxy.Children.Add(Row("Password (optional):", pbProxyPass));
+        proxy.Children.Add(cbProxyBypass);
+        proxy.Children.Add(new TextBlock
+        {
+            Text = "The proxy user name and password are saved in the local state.xml file.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        TextBlock error = new TextBlock
+        {
+            FontSize = 12,
+            Foreground = AppTheme.AccentTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+        };
+
         StackPanel general = new StackPanel { Spacing = 10 };
         general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
         general.Children.Add(Row("Default connections:", nbConn));
@@ -404,12 +459,42 @@ public static class Dialogs
         panel.Children.Add(general);
         panel.Children.Add(new TextBlock { Text = "Speed Limiter", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
         panel.Children.Add(limits);
+        panel.Children.Add(new TextBlock { Text = "Proxy", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(proxy);
+        panel.Children.Add(error);
+
+        ScrollViewer scroll = new ScrollViewer
+        {
+            Content = panel,
+            MaxHeight = 460,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0, 0, 10, 0),
+        };
 
         ContentDialog d = MakeDialog(owner, "Options", "OK");
-        d.Content = panel;
+        d.Content = scroll;
         OptionsResult res = null;
         d.PrimaryButtonClick += (s, args) =>
         {
+            bool useProxy = cbUseProxy.IsChecked == true;
+            string proxyHost = (tbProxyHost.Text ?? "").Trim();
+            int proxyPort = ReadInt(nbProxyPort, 1, 65535);
+            if (useProxy)
+            {
+                string h = proxyHost;
+                if (h.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) h = h.Substring(7);
+                else if (h.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) h = h.Substring(8);
+                h = h.Trim().TrimEnd('/');
+                if (h.Length == 0 || !Uri.TryCreate("http://" + h + ":" + proxyPort + "/", UriKind.Absolute, out Uri _))
+                {
+                    error.Text = "Enter a valid proxy host name or IP address, for example proxy.example.com.";
+                    error.Visibility = Visibility.Visible;
+                    args.Cancel = true;
+                    return;
+                }
+            }
+            error.Visibility = Visibility.Collapsed;
             res = new OptionsResult
             {
                 Folder = (tbFolder.Text ?? "").Trim(),
@@ -419,6 +504,12 @@ public static class Dialogs
                 SpeedLimit = ReadInt(nbLimit, 0, 1048576),
                 Theme = (cbTheme.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
                 Accent = (cbAccent.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
+                UseProxy = useProxy,
+                ProxyHost = proxyHost,
+                ProxyPort = proxyPort,
+                ProxyUser = (tbProxyUser.Text ?? "").Trim(),
+                ProxyPassword = pbProxyPass.Password ?? "",
+                ProxyBypassLocal = cbProxyBypass.IsChecked == true,
             };
         };
         ContentDialogResult r = await d.ShowAsync();
@@ -581,7 +672,7 @@ public static class Dialogs
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "Features: multi-connection HTTP/HTTPS downloads, pause and resume, queue, batch add, speed limiter, clipboard monitor, download details with per-connection progress, options and a headless command line mode.",
+            Text = "Features: multi-connection HTTP/HTTPS downloads, pause and resume, queue, batch add, speed limiter, proxy support, clipboard monitor, download details with per-connection progress, options and a headless command line mode.",
             FontSize = 12.5,
             Foreground = AppTheme.NeutralSecondaryBrush,
             TextWrapping = TextWrapping.Wrap,

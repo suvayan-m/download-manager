@@ -56,7 +56,13 @@ Full status of every implemented, partial and pending feature:
   status bar shows "Scheduler: On" or "Scheduler: Off".
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
-  speed limiter in KB/s.
+  speed limiter in KB/s, and proxy settings. The Options content scrolls when
+  the window is short.
+- **Proxy:** Options > Proxy has "Use a proxy server", proxy host, port, optional
+  user name and password (Basic proxy authentication), and "Do not use the proxy
+  for local addresses". The host is checked when the proxy is on. Settings are
+  saved in `state.xml` and used for metadata and download requests. When the
+  proxy is off, requests use the normal system default.
 - **Appearance:** theme choice (Use Windows setting, Light, Dark) and accent
   colour choice (System accent, Blue, Teal, Green, Purple, Magenta, Orange, Red,
   Slate). The choice is saved in `state.xml`. After OK, the accent is applied to
@@ -126,8 +132,8 @@ Both `-x` and `/x` forms are accepted.
 ## Data
 
 - State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list and
-  settings). Set the environment variable `LOCALIDM_STATE` to use another file
-  (used for tests).
+  settings, including any proxy password in plain text). Set the environment
+  variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
   stay.
@@ -224,6 +230,23 @@ List checks (UI automation):
 - Scheduled exit: with stop action "Exit Local IDM" at the current minute, the
   app paused the queued item, closed itself, and `winapp run` returned exit 0.
 
+Proxy checks (UI automation and local test servers):
+
+- Options dialog: seeded proxy values loaded into the fields. Enabling "Use a
+  proxy server" with an empty host showed the error and kept the dialog open.
+  Saving host `127.0.0.1`, port `9090`, a test user name and password, and
+  clearing "Do not use the proxy for local addresses" wrote all fields to
+  `state.xml`.
+- Local test proxy, no authentication: a 2 MiB download from an unresolvable
+  test host (`http://proxy-test.invalid/proxy-test.bin`) completed through the
+  proxy. The proxy log showed the metadata request and 4 byte-range segment
+  requests; `winapp run` exited with code 0 and SHA-256 matched the source.
+- Local test proxy with Basic authentication: the proxy replied with 407, then
+  accepted authenticated requests; the download completed, `winapp run` exited
+  with code 0 and SHA-256 matched the source.
+- Not tested: HTTPS through a proxy, a real external proxy, and proxy
+  exceptions or auto-detection (not implemented).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -232,7 +255,8 @@ tabs, dialogs, command line and installer script).
 
 - HTTP and HTTPS only (no FTP download yet; `ftp://` URLs pass the address
   check but the HTTP client cannot download them), no cookies or login UI, no
-  proxy settings.
+  proxy exceptions or automatic proxy detection. The proxy password is stored
+  in plain text in the local `state.xml` file.
 - Scheduler runs only while the app is open and only in the scheduled minute;
   named queues, shutdown/reboot actions and background scheduling are pending.
 - No Site Grabber, browser integration, tray icon, network drivers or language

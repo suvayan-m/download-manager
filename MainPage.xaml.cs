@@ -750,6 +750,12 @@ public sealed partial class MainPage : Page
         engine.State.SpeedLimitKBps = r.SpeedLimit;
         engine.State.Theme = r.Theme ?? "system";
         engine.State.Accent = r.Accent ?? "system";
+        engine.State.UseProxy = r.UseProxy;
+        engine.State.ProxyHost = r.ProxyHost ?? "";
+        engine.State.ProxyPort = r.ProxyPort;
+        engine.State.ProxyUser = r.ProxyUser ?? "";
+        engine.State.ProxyPassword = r.ProxyPassword ?? "";
+        engine.State.ProxyBypassLocal = r.ProxyBypassLocal;
         MiClipboard.IsChecked = engine.State.ClipboardMonitor;
         engine.Save();
         if (oldTheme != engine.State.Theme || oldAccent != engine.State.Accent)
