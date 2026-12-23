@@ -1,13 +1,14 @@
-# Local IDM - Download Manager (Learning Clone)
+# Local IDM - WinUI 3
 
-A small Windows download manager built from scratch with C# WinForms on
-.NET Framework 4. It supports multi-connection HTTP/HTTPS downloads, resume,
-pause, queues, categories, a download details window with per-connection
-progress, options, a speed limiter, and clipboard monitoring.
+A learning download manager for Windows, built from scratch with **WinUI 3**, the
+**Windows App SDK 2.7.2** and **.NET 10**. This is the WinUI 3 version of the app;
+the earlier WinForms prototype remains in the git history.
 
-It is a learning project. It is not connected to Tonec Inc. or Internet
-Download Manager (IDM), and it uses no IDM code, binaries, or assets. All
-icons and colours are drawn by code.
+It is not connected to Tonec Inc. or Internet Download Manager (IDM), and it uses
+no IDM code, binaries or assets.
+
+Full status of every implemented, partial and pending feature:
+[FEATURES.md](FEATURES.md).
 
 ![Main window](docs/images/main-window.png)
 
@@ -15,77 +16,99 @@ icons and colours are drawn by code.
 
 ## Features
 
-- **Main window:** menu on top (Tasks, Downloads, View, Help), coloured
-  toolbar, category list (All downloads, Downloading, Queued, Paused,
-  Completed, Errors) with icons, colours and item counts, and a download list
-  with status icons, coloured rows, and coloured progress bars. Columns: file
-  name, size, progress, status, speed, time left, save path, URL.
-- **Smooth list:** the list and the details table use a custom drawn,
-  double-buffered table control (`src/Controls.cs`). It has hover row
-  highlight, keyboard selection (arrow keys, Page Up/Down, Home/End), mouse
-  wheel and a scroll bar. Rows repaint only when a value changes.
-- **Add download:** URL, save folder picker, optional file name, connections
-  (1-16), start now checkbox. Batch add (one URL per line) and add batch from
-  clipboard.
-- **Download engine:** HTTP/HTTPS byte-range downloads with up to 8
-  connections by default, automatic fallback to one stream when the server
-  has no range support, pause and resume using saved byte counts, restart,
-  and a global speed limit in KB/s.
-- **Download details window:** double-click a row, or use the Details button,
-  the Downloads menu or the right-click menu. It has a blue gradient header,
-  an information card, and a Connections card with one row per connection or
-  segment (number, byte range, size, downloaded, progress bar, status, part
-  file). Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL, Close.
-- **Options dialog:** default download folder, default connections, start
-  downloads automatically, clipboard monitor, speed limit.
-- **Right-click menu:** Start/Resume, Stop, Restart, Details, Open file, Open
-  folder, Copy URL, Remove.
-- **Persistence:** the download list and settings are saved in
-  `data/state.xml` next to the exe. Unfinished downloads pause on exit and
-  resume from the saved byte counts.
-- **Headless mode:** `-q` runs without a window and exits when the download
-  finishes.
+- **Main window:** menu bar on top (Tasks, Downloads, View, Help), icon toolbar,
+  category list (All downloads, Downloading, Queued, Paused, Completed, Errors)
+  with icons and live counts, download list with status icons, status text and
+  progress bars, and a status bar with clipboard state, item count, total speed
+  and speed limit. All icons, badges, bars and chrome use one accent colour on
+  neutral light or dark surfaces.
+- **Smooth list:** rows are view models with change notification. Only changed
+  values repaint, so the list does not flicker while a download runs.
+- **Downloads:** add URL, batch add (one URL per line), add batch from clipboard,
+  start/resume, pause/stop, stop all, start queued, restart, remove, remove all
+  completed, open file, open folder, copy URL. Right-click menu and double-click
+  details.
+- **Download list extras:** click a column header to sort (File name, Size,
+  Progress, Status, Speed, Time left, Save path, URL); click again to reverse.
+  View menu has "Arrange by order of addition" and "Show categories" (hide or
+  show the category list). Sort column, sort direction and category visibility
+  are saved in `state.xml`.
+- **Find:** View > Find... (Ctrl+F) searches the current list by file name, URL,
+  save path or status. Find next (F3) selects the next match and scrolls to it.
+- **Export / import list:** Tasks > Export download list... writes a tab-separated
+  text file (URL, file name, save folder, status). Tasks > Import download list...
+  reads that format or any text file with URLs and adds new downloads as queued,
+  skipping URLs already in the list.
+- **Details window:** separate window with an accent-colour gradient header, a Download
+  information card (progress bar with centred text, URL, folder, size, speed,
+  time left, connections, range support, dates) and a Connections card with one
+  row per segment (range, size, downloaded, progress, status, part file).
+  Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL, Close.
+- **Dialogs:** Add new download, Add batch download, Speed Limiter, Scheduler,
+  Options and About, built as WinUI `ContentDialog`s with native folder picker.
+- **Scheduler:** Tasks > Scheduler... (or the Scheduler toolbar button) opens the
+  Scheduler dialog. You can enable the scheduler, set "Start queued downloads at"
+  and/or "Stop downloads at" (24-hour `HH:mm`, local time), choose the days
+  (Mon-Sun), and choose what happens when stopping: "Stop all downloads" or
+  "Exit Local IDM". The dialog checks for valid times, at least one day and at
+  least one action. The scheduler runs while the app is open and triggers each
+  action once in its scheduled minute. Settings are saved in `state.xml`; the
+  status bar shows "Scheduler: On" or "Scheduler: Off".
+- **Options:** appearance (theme and accent colour), default download folder,
+  default connections (1-16), start downloads automatically, clipboard monitor,
+  speed limiter in KB/s.
+- **Appearance:** theme choice (Use Windows setting, Light, Dark) and accent
+  colour choice (System accent, Blue, Teal, Green, Purple, Magenta, Orange, Red,
+  Slate). The choice is saved in `state.xml`. After OK, the accent is applied to
+  WinUI controls (primary buttons, check boxes, toggles, focus, selection bar)
+  and to the app chrome, details windows close, and the main page reloads with
+  the new theme and accent.
+- **Engine (ported from the WinForms app):** HTTP/HTTPS range downloads with up
+  to 16 connections, pause and resume from saved byte counts, restart, merge
+  parts, global speed limit, queue, XML state persistence.
+- **Headless mode:** `-q` hides the window, downloads, and exits when the
+  download completes or fails.
 
 ## Requirements
 
-- Windows with .NET Framework 4 (included in Windows 10 and 11)
-- The C# compiler that ships with Windows
-  (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
-- For the tests: Python 3 (for the local test HTTP server) and Git Bash
-  (for the shell commands below)
+- Windows 10 version 1809 (build 17763) or later; Windows 11 recommended.
+- **Developer Mode** on (Settings > System > For developers).
+- **.NET 10 SDK** (`Microsoft.DotNet.SDK.10`).
+- **WinApp CLI 0.9.0** (`Microsoft.WinAppCli`) for `winapp run` and
+  `winapp ui`. Visual Studio and a separate Windows SDK are not required.
 
-## Build
+Install with WinGet:
+
+```powershell
+winget install --id Microsoft.DotNet.SDK.10 --exact --source winget
+winget install --id Microsoft.WinAppCli --exact --source winget
+```
+
+NuGet restore fetches `Microsoft.WindowsAppSDK` 2.7.2 and the build tools into
+the project cache.
+
+## Build and run
+
+From this folder (`local-idm-winui`):
 
 ```sh
-git clone https://github.com/suvayan-m/download-manager.git
-cd download-manager
-bash build.sh
+dotnet build
+winapp run .
 ```
 
-`build.sh` uses the built-in C# 5 compiler and writes `LocalIDM.exe` in the
-repo root. From `cmd.exe` the same build is:
-
-```bat
-"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -target:winexe -out:LocalIDM.exe ^
-  -r:System.dll -r:System.Core.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Xml.dll ^
-  src\Models.cs src\Icons.cs src\Controls.cs src\DownloadEngine.cs src\Forms.cs src\Program.cs
-```
-
-The built `LocalIDM.exe`, the `data/` folder and test output are ignored by
-git.
-
-## Run
+- `dotnet build` compiles `LocalIDM.exe` under `bin/Debug/net10.0-windows10.0.26100.0/win-x64/`.
+- `winapp run .` builds, registers the debug package identity and launches the app.
+- Pass app arguments after `--`:
 
 ```sh
-./LocalIDM.exe        # open the window
+winapp run . -- -d "http://127.0.0.1:8790/test.bin" -p "C:\Downloads" -f "test.bin" -q
 ```
 
-Command line options (same shape as the IDM help file):
+If `winapp` is not on PATH, use
+`"C:\Users\<you>\AppData\Local\Programs\WinAppCli\winapp.exe"`.
+`dotnet run` also launches the app (requires Developer Mode).
 
-```
-LocalIDM.exe -d URL [-p folder] [-f name] [-n] [-q] [-a] [-h]
-LocalIDM.exe -s
-```
+## Command line options
 
 | Option | Meaning |
 | --- | --- |
@@ -98,121 +121,122 @@ LocalIDM.exe -s
 | `-s` | Start all queued downloads on startup. |
 | `-h` | Accepted but does nothing. Modem hang-up is not supported. |
 
-Both `-x` and `/x` forms are accepted. In Git Bash, arguments that start with
-`/` are changed into paths, so use the `-` form there, or set
-`MSYS2_ARG_CONV_EXCL='*'` first.
+Both `-x` and `/x` forms are accepted.
 
-Example headless download:
+## Data
 
-```sh
-./LocalIDM.exe -n -q -d "http://127.0.0.1:8765/test.bin" -p "C:\\Temp\\dl" -f "test.bin"
-```
-
-## Options and data
-
-![Options dialog](docs/images/options.png)
-
-Open **Tasks > Options** or the **Options** toolbar button:
-
-- Default download folder
-- Default connections per download (1-16)
-- Start downloads automatically when they are added
-- Monitor the clipboard for download links
-- Speed limiter in KB/s (0 = unlimited)
-
-Files written by the app:
-
-- `data/state.xml` (next to the exe): download list and settings
-- `<save folder>\.idm-temp\<id>\part_N.bin`: partial parts while a download
-  is active or paused
-
-Both are excluded by `.gitignore`.
+- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list and
+  settings). Set the environment variable `LOCALIDM_STATE` to use another file
+  (used for tests).
+- Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
+  removed from the file list after completion; the empty `.idm-temp` folder can
+  stay.
+- Unfinished downloads pause when the app closes and resume from saved byte
+  counts on the next start.
 
 ## Project layout
 
 ```
-build.sh                    build script for Git Bash
-src/
-  Program.cs                entry point, command line options, startup
-  Forms.cs                  main window, details window, dialogs, UI drawing helpers
-  Controls.cs               GridTable (custom double-buffered table) and IconButton
-  DownloadEngine.cs         download engine, parts, resume, merge, XML save
-  Models.cs                 DownloadItem, Segment, AppState
-  Icons.cs                  all icons drawn by code (no image files)
-tests/
-  EngineTest.cs             headless engine test
-  PauseTest.cs              pause and resume test
-  RestartTest.cs            restart test
-  UiProbe.cs                off-screen UI layout, refresh and render check
-  LayoutProbe.cs            prints control bounds of the main window
-  test-range-server.py      local HTTP server with Range support
-docs/images/                screenshots used in this README
+App.xaml(.cs)              app startup, command line, shared engine instance
+MainWindow.xaml(.cs)       window, custom title bar, frame host
+MainPage.xaml(.cs)         main UI: menu, toolbar, categories, list, status, actions
+DetailsWindow.xaml(.cs)    details window host (frame + page)
+DetailsPage.xaml(.cs)      details content: header, cards, connections, buttons
+Dialogs.cs                 Add URL, Batch, Speed Limiter, Scheduler, Find, Options and About dialogs
+AppTheme.cs                accent palette, theme choice, light/dark resources, title bar
+ViewModels.cs              bindable rows/categories, status glyphs, formatting
+NativeClipboard.cs         Win32 clipboard text helper
+Engine/Models.cs           DownloadItem, Segment, AppState
+Engine/DownloadEngine.cs   download engine, parts, resume, merge, XML save
+FEATURES.md                complete completed / partial / pending feature checklist
+docs/images/               screenshots used in this README
 ```
 
-## Tests
+## UI notes
 
-The tests are small C# console programs. Compile them from the repo root with
-the built-in compiler and run them against the local test server.
+- Data templates use classic `{Binding ... , Mode=OneWay}` with
+  `INotifyPropertyChanged` view models. `x:Bind` is used only for the two
+  `ItemsSource` bindings on the page root; this avoids an XAML compiler crash
+  seen with `x:Bind` inside data templates on the Window/page content.
+- Clipboard calls use `user32.dll` through `NativeClipboard`; the WinRT
+  `Clipboard` API caused a fail-fast exit in the packaged app on this machine.
+- The details progress bar is a rounded track with a fill whose width is set
+  from the percentage in code, with the percentage text centred on top.
+- List progress cells are a thin WinUI `ProgressBar` with the percentage under
+  it, so the bar never strikes through the text.
+- All icons are Segoe Fluent Icons glyphs (`FontIcon`); no image assets are used
+  for controls.
+- Colours: neutral surfaces, text and borders live in `App.xaml` theme
+  dictionaries (`Light`, `Dark`, `HighContrast`). Accent shades are computed in
+  `AppTheme.cs` from the one chosen accent. Hard-coded element colours are not
+  used in the pages.
 
-Start the test server in one terminal (serve any file, for example 1 MB of
-random data):
+## What was checked
 
-```sh
-mkdir -p /tmp/localidm-test
-head -c 1048576 /dev/urandom > /tmp/localidm-test/source.bin
-python tests/test-range-server.py 8765 "$(cygpath -w /tmp/localidm-test/source.bin)"
-```
+- `dotnet build`: 0 warnings, 0 errors.
+- `winapp run .` with a seeded test state: main window, details window for a
+  paused download, Options dialog and Add URL dialog opened and were captured as
+  screenshots (see `docs/images/`).
+- Real download: a 16 MB file served by a local HTTP Range test server
+  downloaded with 8 connections; speed, progress, time left, categories and
+  status bar updated live; details window showed active connections; final file
+  SHA-256 matched the source; state became `Completed`; `.idm-temp\<id>` was
+  removed.
+- Headless mode: `winapp run . -- -d <url> -p <folder> -f <name> -q` exited with
+  code 0, SHA-256 matched the source, and state became `Completed`.
 
-In a second Git Bash terminal, from the repo root:
+Not checked with UI automation: Batch dialog, About dialog, clipboard monitor,
+pause/resume/restart buttons clicked through the UI, live mouse hover and
+right-click menus. The engine code for pause/resume/restart was verified in the
+WinForms version.
 
-```sh
-CSC=/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe
-TMP=$(cygpath -w "$(cygpath -u "$TEMP")/localidm-test")
-mkdir -p "$(cygpath -u "$TEMP")/localidm-test/dl"
+Appearance checks (UI automation): Options dialog in light theme with Blue
+accent, switched to Dark + Purple and then Light + Teal through the dialog.
+The selected values were saved in `state.xml`; the main page reloaded with the
+new accent and theme; an open details window closed on apply; the details window
+and its caption bar rendered in Dark + Purple. Light + System accent picked up
+the Windows accent colour. The details window, Options dialog and Add URL
+dialog were also captured in the updated `docs/images/` screenshots.
 
-# Note: Git Bash turns src/Models.cs into a csc option, so use src\\Models.cs
-# (double backslash inside double quotes) when you call csc from Git Bash.
+List checks (UI automation):
 
-# Pause and resume
-$CSC -nologo -target:exe -out:tests/PauseTest.exe -r:System.dll -r:System.Core.dll -r:System.Xml.dll \
-  "src\\Models.cs" "src\\Icons.cs" "src\\DownloadEngine.cs" "tests\\PauseTest.cs"
-./tests/PauseTest.exe "$TMP\\state-pause.xml" "http://127.0.0.1:8765/test.bin" "$TMP\\dl" "pause-test.bin"
-sha256sum "$(cygpath -u "$TEMP")/localidm-test/source.bin" "$(cygpath -u "$TEMP")/localidm-test/dl/pause-test.bin"
+- Sort: Size ascending and descending, then File name; row order and header
+  arrow changed, and `SortColumn` / `SortAscending` were saved.
+- Show categories: hidden and shown from the View menu; the list filled the
+  window when hidden, and `ShowCategories` was saved.
+- Arrange by order of addition: restored the original add order.
+- Find / Find next: "work" selected `project-assets.zip` by its save path;
+  "example.com" selected `movie-sample.mp4`; F3 then selected `report-2026.pdf`.
+- Export: saved 5 items through the native Save As dialog; the text file had the
+  header and 5 tab-separated rows.
+- Import: imported a test file with one plain URL, one tab-separated row with
+  name and folder, and one existing URL; result: 2 items added with the right
+  name and folder, 1 duplicate skipped (7 items total in `state.xml`).
+- Scheduler dialog: enabled the scheduler, set start 23:45, stop 06:30, cleared
+  Sunday and selected "Exit Local IDM"; an invalid time `25:99` showed the error
+  and kept the dialog open; saving wrote all fields to `state.xml` and the status
+  bar showed "Scheduler: On".
+- Scheduled start: a queued 1 MiB local download with start time set to the
+  current minute started by itself, completed, and its SHA-256 matched the
+  source.
+- Scheduled stop: a queued item with stop time set to the current minute became
+  `Paused`.
+- Scheduled exit: with stop action "Exit Local IDM" at the current minute, the
+  app paused the queued item, closed itself, and `winapp run` returned exit 0.
 
-# Restart
-$CSC -nologo -target:exe -out:tests/RestartTest.exe -r:System.dll -r:System.Core.dll -r:System.Xml.dll \
-  "src\\Models.cs" "src\\Icons.cs" "src\\DownloadEngine.cs" "tests\\RestartTest.cs"
-./tests/RestartTest.exe "$TMP\\state-restart.xml" "http://127.0.0.1:8765/test.bin" "$TMP\\dl" "restart.bin" "$TMP\\source.bin"
+## Feature checklist and limits
 
-# Headless app download
-bash build.sh
-./LocalIDM.exe -n -q -d "http://127.0.0.1:8765/test.bin" -p "$TMP\\dl" -f "downloaded.bin"
+See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
+feature list, compared with IDM 6.43 build 21 (main menu, help files, Options
+tabs, dialogs, command line and installer script).
 
-# UI probe: checks layout and refresh, and renders PNG files
-$CSC -nologo -target:exe -out:tests/UiProbe.exe \
-  -r:System.dll -r:System.Core.dll -r:System.Xml.dll -r:System.Windows.Forms.dll -r:System.Drawing.dll \
-  "src\\Models.cs" "src\\Icons.cs" "src\\Controls.cs" "src\\DownloadEngine.cs" "src\\Forms.cs" "tests\\UiProbe.cs"
-./tests/UiProbe.exe "$(cygpath -w "$(cygpath -u "$TEMP")/localidm-uiprobe")"
-```
-
-Notes:
-
-- `UiProbe.cs` creates the forms off-screen and renders them with
-  `DrawToBitmap`. It does not touch the network and does not need the server.
-- Compile the tests with the `CSC` command above; `tests/*.exe` and generated
-  PNG files are ignored by git.
-
-## Limits
-
-- HTTP and HTTPS only (no FTP), no cookies or login UI, no proxy settings
-- No scheduler, no Site Grabber, no browser integration, no tray icon, no
-  kernel drivers, no language packs
-- Uses the system trust store for HTTPS; no certificate bypass
-- A server without Range support restarts from 0 after pause
-- The parent `.idm-temp` folder stays in the save folder after a download
-
-## License and credits
-
-This is a personal learning project. It is not affiliated with, endorsed by,
-or connected to Tonec Inc. or Internet Download Manager. "Internet Download
-Manager" and "IDM" are trademarks of their owner.
+- HTTP and HTTPS only (no FTP download yet; `ftp://` URLs pass the address
+  check but the HTTP client cannot download them), no cookies or login UI, no
+  proxy settings.
+- Scheduler runs only while the app is open and only in the scheduled minute;
+  named queues, shutdown/reboot actions and background scheduling are pending.
+- No Site Grabber, browser integration, tray icon, network drivers or language
+  packs yet.
+- A server without Range support restarts from 0 after pause.
+- Packaged app identity: run through `winapp run` or `dotnet run`. For
+  distribution you still need to sign and package an MSIX (`winapp package`).

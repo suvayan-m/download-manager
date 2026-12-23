@@ -1,0 +1,300 @@
+# Local IDM - Feature Status
+
+This checklist compares the WinUI 3 **Local IDM** learning app with the features
+found in the IDM 6.43 build 21 analysis (main menu, help files, strings, dialogs
+and installer script).
+
+Local IDM is a learning project. It is not connected to Tonec Inc. or Internet
+Download Manager (IDM), and it uses no IDM code, binaries or assets.
+
+## Status key
+
+| Status | Meaning |
+| --- | --- |
+| **Done** | Built in the WinUI app. |
+| **Partial** | A basic version works; some IDM behaviour is missing. |
+| **Pending** | Not built yet. |
+| **Not planned** | Tied to IDM commercial licensing or distribution; not part of this learning clone. |
+
+## 1. Main window and download list
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Main window layout | Done | Menu bar (Tasks, Downloads, View, Help), icon toolbar, category list, download list, status bar. |
+| Smooth, virtualised list | Done | Bindable row view models; only changed cells repaint. |
+| Category list with counts | Done | All downloads, Downloading, Queued, Paused, Completed, Errors. |
+| Hide / show categories | Done | View > "Show categories". Setting is saved. |
+| Add new download | Done | URL, save folder with picker, optional file name, connections 1-16, start now. |
+| Add batch download | Done | One URL per line. |
+| Add batch from clipboard | Done | Copies all URLs found in clipboard text. |
+| Clipboard monitor | Done | Simple version: adds the first new URL found on the clipboard. Toggle in Tasks menu / Options. |
+| Start / Resume selected | Done | Downloads menu, toolbar, context menu, details window. |
+| Pause / Stop selected | Done | Downloads menu, toolbar, context menu, details window. |
+| Pause all / Stop all | Done | Downloads > "Stop all". |
+| Start queued downloads | Done | Downloads > "Start queued"; also command line `-s`. |
+| Restart / redownload | Done | Clears parts and starts again. |
+| Remove selected | Done | Removes item and its temporary parts. |
+| Remove all completed | Done | Downloads > "Remove all completed". |
+| Open file / Open folder | Done | From menu, context menu and details window. |
+| Copy URL | Done | From menu, context menu and details window. |
+| Right-click context menu | Done | Start/Resume, Stop, Restart, Details, Open file, Open folder, Copy URL, Remove. |
+| Double-click opens details | Done | Also Details button and menu item. |
+| Refresh (F5) | Done | Refreshes rows and status bar. |
+| Find (Ctrl+F) | Done | View > "Find..." searches file name, URL, save path and status in the current list. |
+| Find next (F3) | Done | Selects and scrolls to the next match; wraps around. |
+| Sort by column | Done | File name, Size, Progress, Status, Speed, Time left, Save path, URL. Click again to reverse. |
+| Arrange by order of addition | Done | View menu. Sort column and direction are saved. |
+| Export download list | Partial | Exports a tab-separated text file (URL, file name, save folder, status). IDM `.idm` file format is not done. |
+| Import download list | Partial | Reads the exported text format, tab-separated lines or plain URL list; skips existing URLs. IDM `.idm` file format is not done. |
+| Export dialog title "Export download list" | Done | Uses the native Windows Save As dialog. |
+| Confirm deletion of downloads | Pending | No "Are you sure?" dialog before remove. |
+| Drop target window | Pending | IDM's floating drop window for dragging links/files. |
+| Toolbar customisation | Pending | Customise toolbar, large/small buttons, look for new toolbars, "Neon" toolbar. |
+| Customise URL list / columns | Pending | IDM's column selection dialog. |
+| Font setting | Pending | IDM lets the user select the list font. |
+| Download description field | Pending | Editable description column; not in Add URL or list. |
+| Referer / parent web page columns | Pending | Not stored or shown. |
+| Last try date column | Pending | Only date added and date completed are shown. |
+| Tray icon | Pending | 3D style, classic style, do not show. |
+
+## 2. Download engine and protocols
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| HTTP / HTTPS downloads | Done | Uses the system trust store; no certificate bypass. |
+| Multi-connection segmented downloads | Done | Byte-range requests, 1-16 connections per download (default 8). |
+| Single-stream fallback | Done | Used when the server does not support Range. |
+| Pause and resume | Done | Resumes from saved byte counts; temporary part files in `.idm-temp\<id>`. |
+| Restart / clear parts | Done | Deletes old part data and downloads again. |
+| Merge parts on completion | Done | Final file assembled and temp folder removed. |
+| Global speed limiter | Done | KB/s, 0 = unlimited; Options dialog and Speed Limiter dialog. |
+| Queue | Done | Items with status `Queued`; "Start queued" starts all queued items. No named queues. |
+| XML state persistence | Done | State saved in `%LOCALAPPDATA%\LocalIDM\data\state.xml`; `LOCALIDM_STATE` overrides the path. |
+| Metadata resolution | Done | File size, file name and Range support detected before download. |
+| Automatic redirects | Done | HTTP redirects followed automatically. |
+| Fixed browser User-Agent | Done | Built-in browser-style User-Agent string. |
+| Selectable / custom User-Agent | Pending | IDM setting to choose or edit User-Agent. |
+| Dynamic segmentation | Pending | IDM splits the largest segment and reuses finished connections. Local IDM uses a fixed segment plan. |
+| Connection / read timeouts settings | Pending | Timeouts are fixed (30 s); no Options setting. |
+| Update / test URLs before download | Pending | No URL refresh or freshness check. |
+| FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
+| Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
+| Proxy settings | Pending | Manual proxy, proxy login, proxy exceptions, auto-detect from Internet Explorer. |
+| Site logins / authentication | Pending | No username/password UI for protected sites or per-directory logins. |
+| Cookies | Pending | No cookie storage or cookie options. |
+| Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
+| Dial-up hang-up after download (`/h`) | Pending | Option is accepted but does nothing. |
+| Mirror / P2P sources | Pending | No mirror or P2P source selection. |
+| Media / video capture | Pending | IDM network monitoring modules and video capture panel. |
+| Download quotas | Pending | IDM can limit MB/hour or MB per some hours and resume later. |
+| Server connection exceptions | Pending | Per-server connection limit exceptions. |
+| Temporary directory setting | Pending | IDM lets the user move the temporary part directory. |
+| Ignore file modification time when resuming | Pending | No option for servers that change file times. |
+| Antivirus run on completion | Pending | IDM can run a selected program after a download. |
+| Download complete sound / event sounds | Pending | IDM Sounds options and separate sound events. |
+| Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
+| Start download while showing file info dialog | Pending | IDM starts early while the info dialog is open. Our Add URL dialog starts after OK. |
+| SSL/TLS certificate bypass | Not planned | Local IDM always uses the system trust store. |
+
+## 3. Download details window
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Separate details window | Done | Frame-hosted WinUI page; follows theme and caption bar colour. |
+| Header with icon, name and status | Done | Accent-colour gradient header. |
+| Download information card | Done | URL, folder, file size, downloaded bytes and %, speed, time left, connections, range support, date added, date completed. |
+| Large progress bar with % text | Done | Rounded track and fill with centred text. |
+| Connections card | Done | One row per segment: number, byte range, size, downloaded, progress, status, part file. |
+| Live updates | Done | Rows update while the download runs. |
+| Start / Resume, Stop | Done | Buttons in the bottom bar. |
+| Open File, Open Folder, Copy URL, Close | Done | Buttons in the bottom bar. |
+| Download progress chart | Pending | IDM shows a chart/graph of the download progress. |
+| Download Properties / description editing | Pending | IDM's properties dialog for description and other fields. |
+| Download Complete dialog | Pending | IDM's completion dialog with actions. |
+
+## 4. Scheduler and queues
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Scheduler dialog | Done | Tasks > "Scheduler..." and toolbar button. |
+| Enable / disable scheduler | Done | Checkbox; state bar shows "Scheduler: On/Off". |
+| Start queued downloads at a time | Done | 24-hour `HH:mm`, local time. |
+| Stop downloads at a time | Done | 24-hour `HH:mm`, local time. |
+| Stop action: stop all downloads | Done | Pauses active and queued downloads. |
+| Stop action: exit Local IDM | Done | Pauses downloads, saves state and closes the app. |
+| Day selection (Mon-Sun) | Done | Shared days for the start and stop actions. |
+| Time / day / action validation | Done | Dialog shows an error and stays open. |
+| Scheduler settings saved | Done | Stored in `state.xml`. |
+| Scheduler runs only while app is open | Done | Checks each timer tick; triggers once in the scheduled minute. |
+| Named queues (IDM Queues) | Pending | "Enter queue name", queue list, queue properties. |
+| Start queue / Stop queue for one named queue | Pending | Only all queued downloads / stop all exist. |
+| Scheduler starts or stops a selected queue | Pending | Scheduler starts all queued downloads only. |
+| Scheduler without the app open (service) | Pending | No background service or Windows task. |
+| Shut down computer after completion | Pending | IDM "Shut down" / "Rebooting computer" actions. |
+| Modem hang-up after completion | Pending | `/h` is accepted but inert. |
+| Catch-up for missed scheduled times | Pending | Tasks only run if the app is open in that minute. |
+
+## 5. Options and settings
+
+IDM has nine Options tabs. Local IDM has an Options dialog with Appearance,
+General and Speed Limiter sections.
+
+| IDM tab / setting | Status | Notes |
+| --- | --- | --- |
+| General: URL clipboard monitoring | Done | Toggle in Tasks menu and Options. |
+| General: start with Windows | Pending | No start-up registry entry. |
+| General: browser integration options | Pending | Basic / advanced integration, "Add Browser...", browser details. |
+| General: IE click-monitor module | Pending | `IEMonitor.exe` equivalent. |
+| General: show Download panel on web players | Pending | Media capture panel. |
+| General: "Detect New Applications" | Pending | Advanced integration option. |
+| General: special keys to force/prevent downloads | Pending | "Using special keys" dialog. |
+| File Types: list of file types to take over | Pending | Automatic start by file type list. |
+| File Types: "Add file type" dialog | Pending | Add/remove file types. |
+| File Types: site exceptions ("don't start downloading") | Pending | Wildcard site list. |
+| File Types: address exceptions list | Pending | "The list of addresses exceptions" dialog. |
+| Connection: internet connection speed / type | Pending | No connection speed setting. |
+| Connection: max connection number | Done | Default connections 1-16 and per-download connections. |
+| Connection: per-server connection exceptions | Pending | Exceptions table. |
+| Connection: download quotas | Pending | MB/hour or MB per time window. |
+| Save To: default download folder | Done | Folder picker in Options and Add URL. |
+| Save To: category folders / properties | Pending | Only one default folder; categories do not have their own folders. |
+| Save To: remember last save path | Pending | No option to update default from Add URL. |
+| Save To: temporary directory | Pending | Temp parts are always under the save folder. |
+| Downloads: start downloads automatically | Done | Options checkbox. |
+| Downloads: hide / show download dialogs | Pending | Show start, progress and complete dialog options. |
+| Downloads: ignore file modification time | Pending | No resume option for changed file times. |
+| Downloads: run antivirus after download | Pending | No program-to-run setting. |
+| Proxy / Firewall | Pending | Proxy server, port, login, exceptions, "Find" from IE/Netscape, PASV. |
+| Site Logins | Pending | List of URL + username/password pairs. |
+| Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
+| Sounds | Pending | Sound file per download event, browse, test. |
+| Speed limiter setting | Done | Options field and Speed Limiter dialog; saved. |
+| Appearance: theme | Done | Use Windows setting, Light, Dark. Local IDM addition. |
+| Appearance: accent colour | Done | System accent, Blue, Teal, Green, Purple, Magenta, Orange, Red, Slate. Local IDM addition. |
+| Appearance saved and applied | Done | Saved in `state.xml`; applies to WinUI controls, chrome, details header and caption bar. |
+
+## 6. Site Grabber
+
+All Site Grabber features are **Pending**.
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| "IDM Site Grabber" window and menu | Pending | Separate grabber program/menu. |
+| Project > New / Load / Save | Pending | Project files. |
+| Save current settings as template | Pending | "Template Name" dialog. |
+| Recent projects / Close | Pending | Recent project list. |
+| Grabber Settings | Pending | Grabber settings dialog. |
+| Schedule the project | Pending | Uses the scheduler. |
+| Filters | Pending | "Filters" and "Filter" dialogs. |
+| Levels / number of levels | Pending | Link depth settings. |
+| Java handling (`prJava`) | Pending | Grabber Java option. |
+| Save-to settings | Pending | Grabber save destination. |
+| Where to search | Pending | Search scope options. |
+| Action settings | Pending | Grabber action options. |
+| Show grabber statistics | Pending | Grabber statistics window. |
+| Run site grabber | Pending | No grabber engine or UI. |
+| Grabber help (`grabber.chm` topics) | Pending | No local help. |
+
+## 7. Browser and Windows integration
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| IE browser helper object / click monitor | Pending | `IDMIECC.dll`, `IEMonitor.exe`, `downlWithIDM.dll`. |
+| Chrome / Edge extensions | Pending | CRX extensions and native messaging host. |
+| Firefox extensions / XPI / plugins | Pending | XPI packages, Mozilla plugin DLLs, helper scripts. |
+| Native messaging host registration | Pending | `IDMMsgHost.exe` + JSON manifests for Chrome/Edge/Firefox. |
+| Shell context-menu extension | Pending | `IDMShellExt` DLLs. |
+| Browser toolbar button | Pending | `IDMBrBtn`. |
+| "Integration into Microsoft Edge browser" dialog | Pending | Edge integration UI. |
+| "Browser details" dialog | Pending | Browser integration details. |
+| Network filter drivers (WFP / TDI) | Pending | `idmwfp.sys`, `idmtdi.sys` services. |
+| Download panel exceptions | Pending | Exceptions for the browser download panel. |
+| Tray icon (3D / classic / hidden) | Pending | No notification-area icon. |
+| Windows start-up integration | Pending | No auto-start option. |
+| Windows shell integration / drop target | Pending | No shell drop target or drag handling. |
+| Multi-user / broker helpers | Pending | `MediumILStart.exe`, `idmBroker.exe` equivalents. |
+| Language packs | Pending | About 30 `idm_*.lng` files and language menu; app is English only. |
+| Installer, uninstaller, Start menu shortcuts | Pending | No installer/uninstaller or shortcuts; app runs from source. |
+| MSIX package and code signing for distribution | Pending | Debug identity works via `winapp run`; release package is not built or signed. |
+
+## 8. Help, registration and updates
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| About Local IDM | Done | Help > "About Local IDM..." dialog. |
+| Help contents / local CHM help | Pending | `idman.chm` equivalent. |
+| Tutorials | Pending | `tutor.chm` topics. |
+| Scheduler and queues help | Pending | `scheduler.chm` topics. |
+| Grabber help | Pending | `grabber.chm` topics. |
+| Tip of the Day | Pending | No daily tip dialog. |
+| Home page / contact support / Tell a Friend | Pending | No website links in the app. |
+| Check for updates | Pending | No update check. |
+| Quick Update / Download IDM components | Pending | No component downloader. |
+| Registration key / order online / purchase UI | Not planned | IDM commercial licensing; this learning clone has no registration. |
+| About dialog with registration state | Not planned | Local IDM About dialog shows project information only. |
+
+## 9. Command line
+
+| Option | Status | Notes |
+| --- | --- | --- |
+| `/d URL` or `-d URL` | Done | Adds a download URL. |
+| `/p folder` or `-p folder` | Done | Save folder for `-d`. |
+| `/f name` or `-f name` | Done | File name for `-d`. |
+| `/a` or `-a` | Done | Add to list without starting. |
+| `/s` or `-s` | Done | Starts queued downloads on startup. |
+| `/n` or `-n` | Done | Silent mode; the app has no question dialogs. |
+| `/q` or `-q` | Done | Hides window, exits when the `-d` download completes or fails. |
+| `/h` or `-h` | Pending | Accepted but does nothing; modem hang-up is not supported. |
+| Both `/x` and `-x` forms | Done | Both forms accepted. |
+
+## 10. IDM dialog titles from the analysis
+
+| IDM dialog title | Status | Local IDM equivalent / note |
+| --- | --- | --- |
+| Download IDM components | Pending | No component downloader. |
+| Download panel exceptions | Pending | No browser panel exceptions. |
+| Quick Update | Pending | No quick update. |
+| Shut down | Pending | No scheduled shut down. |
+| Dial up | Pending | No dial-up connection dialog. |
+| Checking Internet Connection | Pending | No connection check dialog. |
+| IDM Site Grabber | Pending | No Site Grabber. |
+| Filters | Pending | No grabber filters. |
+| Filter | Pending | No grabber filter editor. |
+| Template Name | Pending | No grabber templates. |
+| Rebooting computer | Pending | No reboot action. |
+| Browser details | Pending | No browser integration dialog. |
+| Internet Download Manager | Done | Shown as "Local IDM - Learning Clone" main window and "Local IDM" dialogs. |
+| Enter queue name | Pending | No named queues. |
+| IDM Queues | Pending | No queues dialog. |
+| Confirm deletion of downloads | Pending | Deletes without a confirmation dialog. |
+| Add file type | Pending | No file-type auto-start list. |
+| IDM | Done | Shown as "Local IDM" message dialogs. |
+| Exit IDM | Done | Tasks > Exit closes the app; there is no exit confirmation dialog. |
+| Export download list | Done | Tasks > Export download list... with native Save As dialog. |
+| Integration into Microsoft Edge browser | Pending | No browser integration. |
+
+## 11. Local IDM additions not in IDM
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| WinUI 3 app with Windows App SDK 2.7.2 and .NET 10 | Done | Single-project MSIX layout, `dotnet build` / `winapp run`. |
+| One accent colour across the app | Done | Icons, badges, bars, headers, buttons, focus and selection use one accent on neutral surfaces. |
+| Theme and accent selection | Done | Light / Dark / System theme; System accent plus 8 fixed colours. |
+| State file override for tests | Done | `LOCALIDM_STATE` environment variable. |
+| Headless download mode | Done | `-q` hides the window and exits when complete. |
+| Tab-separated list export / import | Done | Text file with URL, file name, save folder, status. |
+| Scheduler without shutdown/reboot | Done | Start queued, stop all or exit while app is open. |
+| Automated test suite inside the repo | Pending | Checks were run with UI automation and local range-server downloads, but no test project is included. |
+| Release packaging and signing | Pending | `winapp package` / `winapp sign` flow is not set up. |
+
+## 12. Known limits of the current build
+
+- HTTP and HTTPS only. `ftp://` passes the address check, but the HTTP client
+  cannot download FTP URLs.
+- A server without Range support restarts from 0 after pause.
+- The scheduler runs only while the app is open and only in the scheduled
+  minute; it does not run in the background.
+- Clipboard monitor adds only the first new URL found on the clipboard.
+- The empty `.idm-temp` folder can remain in the save folder after downloads.
+- The app uses a debug package identity through `winapp run` or `dotnet run`.
+  For distribution it still needs an MSIX package and signature.
