@@ -75,6 +75,7 @@ namespace LocalIDM
         public int DefaultConnections = 8;
         public string DefaultSaveDir = "";
         public bool StartDownloadsAutomatically = true;
+        public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
         public string Theme = "system";       // system, light, dark
         public string Accent = "system";      // system, blue, teal, green, purple, magenta, orange, red, slate
         public string SortColumn = "Added";   // Added, Name, Size, Progress, Status, Speed, Eta, Path, Url

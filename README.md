@@ -48,12 +48,25 @@ Full status of every implemented, partial and pending feature:
   description (multiline, up to 1000 characters, with a character counter). The
   description is saved in `state.xml`, appears in the Description column on one
   line, and can be edited from the Details window too.
+- **Download progress chart:** the Download information card in the Details
+  window has a PROGRESS CHART on the right: downloaded bytes against time, with
+  grid lines, size labels, start/end time labels, area fill and a last-point
+  marker. A sample is recorded every 0.8 s while a download runs (up to 300
+  samples). The chart shows "No progress data yet" before the first samples.
+  History stays in memory for the current app session and is cleared on restart
+  or remove.
+- **Download Complete dialog:** when a download finishes while the app window is
+  visible, the "Download Complete" dialog shows the file name, size, save folder
+  and the buttons "Open file", "Open folder" and "Close". Several completions
+  show one after another. The dialog is not shown in headless `-q` mode. The
+  switch is Options > General > "Show the Download Complete dialog when a
+  download finishes" (on by default).
 - **Details window:** separate window with an accent-colour gradient header, a Download
   information card (progress bar with centred text, URL, folder, size, speed,
-  time left, connections, range support, dates, description) and a Connections
-  card with one row per segment (range, size, downloaded, progress, status, part
-  file). Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL,
-  Properties, Close.
+  time left, connections, range support, dates, description, progress chart)
+  and a Connections card with one row per segment (range, size, downloaded,
+  progress, status, part file). Buttons: Start/Resume, Stop, Open File,
+  Open Folder, Copy URL, Properties, Close.
 - **Dialogs:** Add new download, Add batch download, Speed Limiter, Scheduler,
   IDM Queues, Enter queue name, Move to queue, Download Properties, Options and
   About, built as WinUI `ContentDialog`s with native folder picker.
@@ -91,10 +104,10 @@ Full status of every implemented, partial and pending feature:
   User-Agent and timeouts.
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
-  network settings (User-Agent preset/custom text, connect/read timeouts),
-  speed limiter in KB/s, and proxy settings with proxy exceptions. The Options
-  dialog is in `Dialogs/OptionsDialog.cs` and its content scrolls when the
-  window is short.
+  show the Download Complete dialog, network settings (User-Agent preset/custom
+  text, connect/read timeouts), speed limiter in KB/s, and proxy settings with
+  proxy exceptions. The Options dialog is in `Dialogs/OptionsDialog.cs` and its
+  content scrolls when the window is short.
 - **Proxy:** Options > Proxy has "Use a proxy server", proxy host, port, optional
   user name and password (Basic proxy authentication), "Do not use the proxy for
   local addresses", and a proxy exceptions list (one host or URL pattern per
@@ -175,7 +188,8 @@ Both `-x` and `/x` forms are accepted.
 - State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list with
   descriptions, queues, queue ids, scheduler queue choice, site logins,
   User-Agent, connect/read timeouts, proxy exceptions and other settings,
-  including proxy and site login passwords in plain text). Set the environment
+  including proxy and site login passwords in plain text). Progress chart
+  history is not saved in `state.xml`. Set the environment
   variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
@@ -199,6 +213,7 @@ Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
 Dialogs/SchedulerDialog.cs    Scheduler dialog
 AppTheme.cs                   accent palette, theme choice, light/dark resources, title bar
 ViewModels.cs                 bindable rows/categories, status glyphs, formatting
+ProgressChart.cs              progress chart drawing on a Canvas (line, area, labels)
 NativeClipboard.cs            Win32 clipboard text helper
 Engine/Models.cs              DownloadItem, Segment, DownloadQueue, SiteLogin, AppState
 Engine/DownloadEngine.cs      download engine, parts, resume, merge, XML save
@@ -206,6 +221,7 @@ Engine/QueueService.cs        queue rules: validation, assignment, start/stop, d
 Engine/SiteLoginService.cs    site login rules: prefix validation and longest-prefix matching
 Engine/RequestSettings.cs     User-Agent, timeout and proxy exception rules + bypass proxy wrapper
 Engine/DownloadProperties.cs  description rules: normalize, validate, one-line text
+Engine/ProgressHistory.cs     in-memory progress samples for the details chart
 Services/SchedulerService.cs  scheduler rules and selected-queue actions
 FEATURES.md                   complete completed / partial / pending feature checklist
 docs/images/                  screenshots used in this README
@@ -441,6 +457,38 @@ Description and Properties checks (UI automation):
   window and Description column were checked through the UI automation tree,
   not reviewed visually with a screenshot.
 
+Progress chart and Download Complete checks (UI automation and a local throttled
+HTTP Range server):
+
+- Empty chart: a paused 2 MiB item opened in the Details window showed
+  "PROGRESS CHART" and "No progress data yet".
+- Live chart: after Resume, while the item was downloading through 4
+  connections, the chart area showed size labels (`880.0 KB`, `440.0 KB`, `0`)
+  and the `0s` start label; the Details window showed the download running and
+  the speed.
+- Completed chart: after the 2 MiB download completed, the chart showed labels
+  `2.0 MB`, `1.0 MB`, `0`, `0s` and `3s`, and the Details window showed
+  `Completed`. The output file was 2,097,152 bytes and all four 512 KiB
+  segments matched the server data.
+- Download Complete dialog: when the download finished, the main window showed
+  the "Download Complete" dialog with the file name `slow.bin`, "The download
+  completed successfully. Size: 2.0 MB.", the save folder and the buttons
+  "Open file", "Open folder" and "Close". Close dismissed the dialog and the
+  app stayed open.
+- Options switch: the checkbox "Show the Download Complete dialog when a
+  download finishes" was on by default. Turning it off and pressing OK saved
+  `ShowCompleteDialog` as `false` in `state.xml`. A second item resumed after
+  that completed without any dialog. Turning the checkbox back on saved
+  `ShowCompleteDialog` as `true`.
+- Headless mode: `winapp run . --no-build -- -d <fast URL> -p <folder> -f
+  headless.bin -q` with the dialog switch on exited with code 0, saved the
+  262,144-byte file and did not wait on a dialog.
+- Not checked: the "Open file" and "Open folder" buttons in the Download
+  Complete dialog were not clicked (they call the same helpers as the Downloads
+  menu items). Two downloads finishing at the same time were not tested. The
+  chart and dialog were checked through the UI automation tree, not reviewed
+  visually with a screenshot.
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -466,6 +514,11 @@ tabs, dialogs, command line and installer script).
 - Download descriptions are plain text, up to 1000 characters. The list shows
   the description on one line; line breaks stay in `state.xml`. Descriptions are
   not included in the exported text download list.
+- The progress chart keeps up to 300 samples (one every 0.8 s) in memory only.
+  It is not saved, so downloads from an earlier session show "No progress data
+  yet". Pauses leave a flat span on the line. The Download Complete dialog has
+  only the Open file, Open folder and Close actions, and only the complete
+  dialog has a show/hide switch.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.

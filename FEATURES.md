@@ -110,9 +110,9 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Live updates | Done | Rows update while the download runs. |
 | Start / Resume, Stop | Done | Buttons in the bottom bar. |
 | Open File, Open Folder, Copy URL, Close | Done | Buttons in the bottom bar. |
-| Download progress chart | Pending | IDM shows a chart/graph of the download progress. |
+| Download progress chart | Done | "PROGRESS CHART" in the Download information card of the Details window: downloaded bytes against time, with grid lines, size and time labels, area fill and a last-point marker. One sample every 0.8 s while a download runs (up to 300 samples). History is in memory for the current app session. |
 | Download Properties / description editing | Done | "Download Properties" dialog (Downloads menu, context menu, Details window Properties button) shows read-only file name, URL, folder, queue, status, size and dates, plus an editable description (up to 1000 characters, multiline). The Details window shows the description. |
-| Download Complete dialog | Pending | IDM's completion dialog with actions. |
+| Download Complete dialog | Done | "Download Complete" dialog with file name, size, save folder and "Open file" / "Open folder" / "Close" buttons. Opens when a download finishes while the app window is visible; not shown in headless `-q` mode or when the switch in Options > General is off. |
 
 ## 4. Scheduler and queues
 
@@ -163,7 +163,7 @@ General, Network, Speed Limiter and Proxy sections.
 | Save To: remember last save path | Pending | No option to update default from Add URL. |
 | Save To: temporary directory | Pending | Temp parts are always under the save folder. |
 | Downloads: start downloads automatically | Done | Options checkbox. |
-| Downloads: hide / show download dialogs | Pending | Show start, progress and complete dialog options. |
+| Downloads: hide / show download dialogs | Partial | Options > General has "Show the Download Complete dialog when a download finishes" (on by default). Start and progress dialog options are not implemented. |
 | Downloads: ignore file modification time | Pending | No resume option for changed file times. |
 | Downloads: run antivirus after download | Pending | No program-to-run setting. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |

@@ -1,6 +1,7 @@
 #nullable disable
 #pragma warning disable SYSLIB0014
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -17,6 +18,8 @@ namespace LocalIDM
         public AppState State = new AppState();
         public QueueService Queues;
         public SiteLoginService SiteLogins;
+        public readonly ProgressHistory History = new ProgressHistory();
+        public readonly ConcurrentQueue<string> CompletedIds = new ConcurrentQueue<string>();
         public string StatePath;
 
         private Dictionary<string, TaskContext> active = new Dictionary<string, TaskContext>();
@@ -96,6 +99,7 @@ namespace LocalIDM
                     copy.DefaultConnections = State.DefaultConnections;
                     copy.DefaultSaveDir = State.DefaultSaveDir;
                     copy.StartDownloadsAutomatically = State.StartDownloadsAutomatically;
+                    copy.ShowCompleteDialog = State.ShowCompleteDialog;
                     copy.Theme = State.Theme ?? "system";
                     copy.Accent = State.Accent ?? "system";
                     copy.SortColumn = string.IsNullOrEmpty(State.SortColumn) ? "Added" : State.SortColumn;
@@ -414,6 +418,7 @@ namespace LocalIDM
                 item.CompletedTicks = 0;
                 item.Segments.Clear();
             }
+            History.Clear(item.Id);
             try
             {
                 string dir = TempDirFor(item);
@@ -446,6 +451,7 @@ namespace LocalIDM
                 try { ctx.Thread.Join(6000); } catch { }
             }
             lock (Sync) { State.Items.Remove(item); }
+            History.Clear(item.Id);
             try
             {
                 string dir = TempDirFor(item);
@@ -465,6 +471,7 @@ namespace LocalIDM
                 {
                     if (State.Items[i].Status == "Completed")
                     {
+                        History.Clear(State.Items[i].Id);
                         State.Items.RemoveAt(i);
                         changed = true;
                     }
@@ -480,6 +487,7 @@ namespace LocalIDM
             foreach (DownloadItem it in snapshot)
             {
                 long done = it.TotalDone();
+                if (it.Status == "Downloading") History.Record(it.Id, now, done, false);
                 long pb, pt;
                 if (lastBytes.TryGetValue(it.Id, out pb) && lastTicks.TryGetValue(it.Id, out pt))
                 {
@@ -574,6 +582,8 @@ namespace LocalIDM
                 item.CompletedTicks = DateTime.Now.Ticks;
                 item.BytesDone = item.TotalDone();
                 item.SpeedBps = 0;
+                History.Record(item.Id, item.CompletedTicks, item.BytesDone, true);
+                CompletedIds.Enqueue(item.Id);
                 try { if (Directory.Exists(ctx.TempDir)) Directory.Delete(ctx.TempDir, true); } catch { }
                 Save();
             }

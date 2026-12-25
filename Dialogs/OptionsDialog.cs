@@ -12,7 +12,7 @@ public sealed class OptionsResult
 {
     public string Folder;
     public int Connections;
-    public bool StartAutomatically, Clipboard;
+    public bool StartAutomatically, Clipboard, ShowCompleteDialog;
     public int SpeedLimit;
     public string Theme, Accent;
     public bool UseProxy, ProxyBypassLocal;
@@ -42,6 +42,11 @@ public static partial class Dialogs
         {
             Content = "Monitor the clipboard for download links",
             IsChecked = state.ClipboardMonitor,
+        };
+        CheckBox cbComplete = new CheckBox
+        {
+            Content = "Show the Download Complete dialog when a download finishes",
+            IsChecked = state.ShowCompleteDialog,
         };
         NumberBox nbLimit = IntBox(state.SpeedLimitKBps, 0, 1048576);
 
@@ -168,6 +173,7 @@ public static partial class Dialogs
         general.Children.Add(new TextBlock { Text = "1 to 16 connections per download.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
+        general.Children.Add(cbComplete);
 
         StackPanel limits = new StackPanel { Spacing = 10 };
         limits.Children.Add(Row("Limit speed to (KB/s, 0 = unlimited):", nbLimit, 240));
@@ -267,6 +273,7 @@ public static partial class Dialogs
                 Connections = ReadInt(nbConn, 1, 16),
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
+                ShowCompleteDialog = cbComplete.IsChecked == true,
                 SpeedLimit = ReadInt(nbLimit, 0, 1048576),
                 Theme = (cbTheme.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
                 Accent = (cbAccent.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",

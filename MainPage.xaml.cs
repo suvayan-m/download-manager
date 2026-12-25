@@ -29,6 +29,8 @@ public sealed partial class MainPage : Page
     private string findTerm = "";
     private string sortColumn = "Added";
     private bool sortAscending = true;
+    private readonly Queue<string> completeQueue = new Queue<string>();
+    private bool completeDialogBusy;
 
     public ObservableCollection<CategoryVm> Categories { get; } = new ObservableCollection<CategoryVm>
     {
@@ -116,6 +118,52 @@ public sealed partial class MainPage : Page
                 App.MainWindow?.Close();
             }
         }
+
+        // Headless mode (-q) never shows the Download Complete dialog.
+        while (engine.CompletedIds.TryDequeue(out string doneId))
+        {
+            if (!App.QuitAfter && App.WaitItemId == null) completeQueue.Enqueue(doneId);
+        }
+        if (completeQueue.Count > 0 && !completeDialogBusy) _ = ShowNextCompleteAsync();
+    }
+
+    // ---------- download complete dialog ----------
+
+    private async Task ShowNextCompleteAsync()
+    {
+        if (completeDialogBusy) return;
+        completeDialogBusy = true;
+        try
+        {
+            while (completeQueue.Count > 0)
+            {
+                string id = completeQueue.Dequeue();
+                if (!engine.State.ShowCompleteDialog) continue;
+                string name = null, folder = null;
+                long size = 0;
+                bool found = false;
+                lock (engine.Sync)
+                {
+                    DownloadItem live = engine.FindItem(id);
+                    if (live != null && live.Status == "Completed")
+                    {
+                        found = true;
+                        name = live.FileName;
+                        folder = live.SaveDir;
+                        size = live.FileSize;
+                    }
+                }
+                if (!found) continue;
+                string action = await Dialogs.DownloadCompleteAsync(App.MainWindow, name,
+                    size > 0 ? DownloadEngine.FormatSize(size) : "", folder);
+                DownloadItem item = engine.FindItem(id);
+                if (item == null) continue;
+                if (action == "openfile") OpenItemFile(item);
+                else if (action == "openfolder") OpenItemFolder(item);
+            }
+        }
+        catch { }
+        finally { completeDialogBusy = false; }
     }
 
     // ---------- list and categories ----------
@@ -784,6 +832,7 @@ public sealed partial class MainPage : Page
         engine.State.DefaultConnections = r.Connections;
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;
+        engine.State.ShowCompleteDialog = r.ShowCompleteDialog;
         engine.State.SpeedLimitKBps = r.SpeedLimit;
         engine.State.Theme = r.Theme ?? "system";
         engine.State.Accent = r.Accent ?? "system";
@@ -938,13 +987,16 @@ public sealed partial class MainPage : Page
         if (engine.SetDescription(it, r.Description)) RefreshRows();
     }
 
-    private void OnOpenFile(object sender, RoutedEventArgs e)
+    private void OnOpenFile(object sender, RoutedEventArgs e) => OpenItemFile(SelectedItem());
+
+    private void OnOpenFolder(object sender, RoutedEventArgs e) => OpenItemFolder(SelectedItem());
+
+    private static void OpenItemFile(DownloadItem it)
     {
-        DownloadItem it = SelectedItem();
         if (it == null) return;
         try
         {
-            string path = Path.Combine(it.SaveDir, it.FileName);
+            string path = Path.Combine(it.SaveDir, it.FileName ?? "");
             if (File.Exists(path))
             {
                 ProcessStartInfo psi = new ProcessStartInfo(path) { UseShellExecute = true };
@@ -954,9 +1006,8 @@ public sealed partial class MainPage : Page
         catch { }
     }
 
-    private void OnOpenFolder(object sender, RoutedEventArgs e)
+    private static void OpenItemFolder(DownloadItem it)
     {
-        DownloadItem it = SelectedItem();
         if (it == null) return;
         try
         {

@@ -21,6 +21,8 @@ public sealed partial class DetailsPage : Page
     public ObservableCollection<SegRow> Segments { get; } = new ObservableCollection<SegRow>();
 
     private int curPct;
+    private long lastChartTicks = -1;
+    private int lastChartCount = -1;
 
     public DetailsPage()
     {
@@ -185,6 +187,16 @@ public sealed partial class DetailsPage : Page
         SetText(ValAdded, addedT > 0 ? new DateTime(addedT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
         SetText(ValCompleted, compT > 0 ? new DateTime(compT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
         SetText(ValDesc, string.IsNullOrEmpty(desc) ? "-" : DownloadProperties.ShortText(desc));
+
+        List<ProgressSample> samples = engine.History.Get(itemId);
+        long sampleTick = samples.Count > 0 ? samples[samples.Count - 1].Ticks : 0;
+        if (samples.Count != lastChartCount || sampleTick != lastChartTicks)
+        {
+            lastChartCount = samples.Count;
+            lastChartTicks = sampleTick;
+            ProgressChart.Draw(ChartCanvas, samples, AppTheme.AccentBrush, AppTheme.NeutralSecondaryBrush,
+                AppTheme.NeutralSecondaryBrush, AppTheme.AccentBrush);
+        }
 
         BtnStart.IsEnabled = liveExists && status != "Downloading" && status != "Completed";
         BtnStartText.Text = (status == "Paused" || status == "Error" || status == "Queued") ? "Resume" : "Start";

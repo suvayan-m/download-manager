@@ -273,6 +273,48 @@ public static partial class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
+    // Download Complete dialog. Returns "openfile", "openfolder" or null.
+    public static async Task<string> DownloadCompleteAsync(Window owner, string fileName, string sizeText, string folder)
+    {
+        StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 420 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = string.IsNullOrEmpty(fileName) ? "The download completed successfully." : fileName,
+            FontSize = 15,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = AppTheme.NeutralTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        string line = "The download completed successfully.";
+        if (!string.IsNullOrEmpty(sizeText)) line += " Size: " + sizeText + ".";
+        panel.Children.Add(new TextBlock
+        {
+            Text = line,
+            FontSize = 13,
+            Foreground = AppTheme.NeutralTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        if (!string.IsNullOrEmpty(folder))
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Saved to: " + folder,
+                FontSize = 12,
+                Foreground = AppTheme.NeutralSecondaryBrush,
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+
+        ContentDialog d = MakeDialog(owner, "Download Complete", "Open file", "Close");
+        d.SecondaryButtonText = "Open folder";
+        d.DefaultButton = ContentDialogButton.Close;
+        d.Content = panel;
+        ContentDialogResult r = await d.ShowAsync();
+        if (r == ContentDialogResult.Primary) return "openfile";
+        if (r == ContentDialogResult.Secondary) return "openfolder";
+        return null;
+    }
+
     public static async Task<bool> ConfirmRemoveAsync(Window owner, string fileName, int count)
     {
         string text;
