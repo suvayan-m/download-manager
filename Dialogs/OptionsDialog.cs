@@ -1,6 +1,7 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -21,6 +22,10 @@ public sealed class OptionsResult
     public string UserAgent;
     public int ConnectTimeoutSeconds, ReadTimeoutSeconds;
     public string ProxyExceptions;
+    public string ServerConnectionExceptions;
+    public bool QuotaEnabled;
+    public int QuotaMB, QuotaHours;
+    public string AntivirusProgram;
 }
 
 // Options dialog, separated from the other dialogs.
@@ -79,6 +84,16 @@ public static partial class Dialogs
         NumberBox nbConnect = IntBox(state.ConnectTimeoutSeconds, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds);
         NumberBox nbRead = IntBox(state.ReadTimeoutSeconds, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds);
 
+        TextBox tbServerExceptions = new TextBox
+        {
+            Text = state.ServerConnectionExceptions ?? "",
+            PlaceholderText = "example.com=2",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 64,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(tbServerExceptions, ScrollBarVisibility.Auto);
+
         StackPanel network = new StackPanel { Spacing = 10 };
         network.Children.Add(Row("Preset:", cbUaPreset, 160));
         network.Children.Add(Row("User-Agent:", tbUserAgent, 160));
@@ -87,6 +102,21 @@ public static partial class Dialogs
         network.Children.Add(new TextBlock
         {
             Text = "Timeouts: 1 to 600 seconds. Choose a browser preset or edit the User-Agent text. An empty User-Agent uses the default Chrome value.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        network.Children.Add(new TextBlock
+        {
+            Text = "Server connection exceptions (host=connections, one rule per line):",
+            FontSize = 13,
+            Foreground = AppTheme.NeutralTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        network.Children.Add(tbServerExceptions);
+        network.Children.Add(new TextBlock
+        {
+            Text = "For example example.com=2 or *.example.com=1. Use 1 to 16 connections. Matching downloads use the lower number of connections.",
             FontSize = 12,
             Foreground = AppTheme.NeutralSecondaryBrush,
             TextWrapping = TextWrapping.Wrap,
@@ -167,6 +197,14 @@ public static partial class Dialogs
             Visibility = Visibility.Collapsed,
         };
 
+        TextBox tbAv = new TextBox
+        {
+            Text = state.AntivirusProgram ?? "",
+            PlaceholderText = "Optional; full path to a program or script",
+            MaxLength = PostDownload.MaxProgramPathLength,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+
         StackPanel general = new StackPanel { Spacing = 10 };
         general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
         general.Children.Add(Row("Default connections:", nbConn));
@@ -174,9 +212,30 @@ public static partial class Dialogs
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
         general.Children.Add(cbComplete);
+        general.Children.Add(Row("Run after download:", FileRow(owner, tbAv)));
+        general.Children.Add(new TextBlock { Text = "The full path of the finished download is passed as an argument. Useful for an antivirus scan. Leave empty to turn this off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap });
 
         StackPanel limits = new StackPanel { Spacing = 10 };
         limits.Children.Add(Row("Limit speed to (KB/s, 0 = unlimited):", nbLimit, 240));
+
+        CheckBox cbQuota = new CheckBox
+        {
+            Content = "Limit downloaded data with a download quota",
+            IsChecked = state.QuotaEnabled,
+        };
+        NumberBox nbQuotaMB = IntBox(state.QuotaMB < QuotaService.MinMB ? QuotaService.MinMB : state.QuotaMB, QuotaService.MinMB, QuotaService.MaxMB);
+        NumberBox nbQuotaHours = IntBox(state.QuotaHours < QuotaService.MinHours ? QuotaService.MinHours : state.QuotaHours, QuotaService.MinHours, QuotaService.MaxHours);
+        StackPanel quota = new StackPanel { Spacing = 10 };
+        quota.Children.Add(cbQuota);
+        quota.Children.Add(Row("Quota limit (MB):", nbQuotaMB, 180));
+        quota.Children.Add(Row("Quota period (hours):", nbQuotaHours, 180));
+        quota.Children.Add(new TextBlock
+        {
+            Text = "When the quota is reached, active downloads pause and queued downloads wait. They start again when the next period begins. The used bytes and period start are saved in state.xml.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
 
         // Appearance: theme and one accent colour for the whole app.
         ComboBox cbTheme = new ComboBox { MinWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
@@ -223,6 +282,8 @@ public static partial class Dialogs
         panel.Children.Add(network);
         panel.Children.Add(new TextBlock { Text = "Speed Limiter", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
         panel.Children.Add(limits);
+        panel.Children.Add(new TextBlock { Text = "Download Quota", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(quota);
         panel.Children.Add(new TextBlock { Text = "Proxy", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
         panel.Children.Add(proxy);
         panel.Children.Add(error);
@@ -266,6 +327,23 @@ public static partial class Dialogs
                 args.Cancel = true;
                 return;
             }
+            string serverErr = ServerConnectionRules.Validate(tbServerExceptions.Text ?? "", out string serverRules);
+            if (serverErr != null)
+            {
+                error.Text = serverErr;
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+            string avProgram = PostDownload.NormalizeProgram(tbAv.Text);
+            string avErr = PostDownload.ValidateProgram(avProgram);
+            if (avErr != null)
+            {
+                error.Text = avErr;
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
             error.Visibility = Visibility.Collapsed;
             res = new OptionsResult
             {
@@ -287,6 +365,11 @@ public static partial class Dialogs
                 ConnectTimeoutSeconds = ReadInt(nbConnect, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds),
                 ReadTimeoutSeconds = ReadInt(nbRead, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds),
                 ProxyExceptions = proxyExceptions,
+                ServerConnectionExceptions = serverRules,
+                QuotaEnabled = cbQuota.IsChecked == true,
+                QuotaMB = ReadInt(nbQuotaMB, QuotaService.MinMB, QuotaService.MaxMB),
+                QuotaHours = ReadInt(nbQuotaHours, QuotaService.MinHours, QuotaService.MaxHours),
+                AntivirusProgram = avProgram,
             };
         };
         ContentDialogResult r = await d.ShowAsync();

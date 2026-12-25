@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Threading;
@@ -18,9 +19,13 @@ namespace LocalIDM
         public AppState State = new AppState();
         public QueueService Queues;
         public SiteLoginService SiteLogins;
+        public QuotaService Quotas;
         public readonly ProgressHistory History = new ProgressHistory();
         public readonly ConcurrentQueue<string> CompletedIds = new ConcurrentQueue<string>();
         public string StatePath;
+
+        private volatile bool quotaHit;
+        private int quotaSignal;
 
         private Dictionary<string, TaskContext> active = new Dictionary<string, TaskContext>();
         private Dictionary<string, long> lastBytes = new Dictionary<string, long>();
@@ -35,6 +40,7 @@ namespace LocalIDM
             public List<HttpWebRequest> Requests = new List<HttpWebRequest>();
             public Thread Thread;
             public string TempDir;
+            public int MaxConnections;
         }
 
         public DownloadEngine(string statePath)
@@ -42,6 +48,7 @@ namespace LocalIDM
             StatePath = statePath;
             Queues = new QueueService(this);
             SiteLogins = new SiteLoginService(this);
+            Quotas = new QuotaService(this);
             Load();
         }
 
@@ -78,6 +85,9 @@ namespace LocalIDM
             SiteLoginService.Normalize(State);
             RequestSettings.Normalize(State);
             DownloadProperties.NormalizeState(State);
+            ServerConnectionRules.NormalizeState(State);
+            QuotaService.Normalize(State);
+            PostDownload.NormalizeState(State);
         }
 
         public void Save()
@@ -92,6 +102,9 @@ namespace LocalIDM
                     SiteLoginService.Normalize(State);
                     RequestSettings.Normalize(State);
                     DownloadProperties.NormalizeState(State);
+                    ServerConnectionRules.NormalizeState(State);
+                    QuotaService.Normalize(State);
+                    PostDownload.NormalizeState(State);
                     foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
                     AppState copy = new AppState();
                     copy.SpeedLimitKBps = State.SpeedLimitKBps;
@@ -139,6 +152,14 @@ namespace LocalIDM
                     copy.ConnectTimeoutSeconds = State.ConnectTimeoutSeconds;
                     copy.ReadTimeoutSeconds = State.ReadTimeoutSeconds;
                     copy.ProxyExceptions = State.ProxyExceptions ?? "";
+                    copy.ServerConnectionExceptions = State.ServerConnectionExceptions ?? "";
+                    copy.QuotaEnabled = State.QuotaEnabled;
+                    copy.QuotaMB = State.QuotaMB;
+                    copy.QuotaHours = State.QuotaHours;
+                    copy.QuotaWindowTicks = State.QuotaWindowTicks;
+                    copy.QuotaUsedBytes = State.QuotaUsedBytes;
+                    copy.QuotaPausedIds = new List<string>(State.QuotaPausedIds);
+                    copy.AntivirusProgram = State.AntivirusProgram ?? "";
                     copy.Items = new List<DownloadItem>(State.Items);
                     string tmp = StatePath + ".tmp";
                     using (FileStream fs = File.Create(tmp))
@@ -301,6 +322,22 @@ namespace LocalIDM
         public void StartItem(DownloadItem item)
         {
             if (item == null) return;
+            Quotas.ResetWindowIfExpired(DateTime.Now);
+            bool blockedByQuota = false;
+            lock (Sync)
+            {
+                if (item.Status != "Completed" && item.Status != "Downloading" && QuotaService.ReachedLocked(State))
+                {
+                    item.Status = "Queued";
+                    if (!State.QuotaPausedIds.Contains(item.Id)) State.QuotaPausedIds.Add(item.Id);
+                    blockedByQuota = true;
+                }
+            }
+            if (blockedByQuota)
+            {
+                Save();
+                return;
+            }
             TaskContext ex = null;
             lock (Sync)
             {
@@ -321,6 +358,7 @@ namespace LocalIDM
                 TaskContext ctx = new TaskContext();
                 ctx.Item = item;
                 ctx.TempDir = TempDirFor(item);
+                ctx.MaxConnections = ServerConnectionRules.Apply(State.ServerConnectionExceptions, item.Url, item.MaxConnections);
                 active[item.Id] = ctx;
                 Thread t = new Thread(delegate() { RunItem(ctx); });
                 t.IsBackground = true;
@@ -338,7 +376,7 @@ namespace LocalIDM
             {
                 if (!active.TryGetValue(item.Id, out ctx))
                 {
-                    if (item.Status == "Queued")
+                    if (item.Status == "Queued" || item.Status == "Downloading")
                     {
                         item.Status = "Paused";
                     }
@@ -525,7 +563,7 @@ namespace LocalIDM
 
                 int total = item.Segments.Count;
                 int workerCount = item.RangeSupported
-                    ? Math.Min(Math.Max(1, item.MaxConnections), Math.Max(1, total))
+                    ? Math.Min(Math.Max(1, ctx.MaxConnections), Math.Max(1, total))
                     : 1;
                 if (workerCount > total) workerCount = Math.Max(1, total);
 
@@ -552,7 +590,7 @@ namespace LocalIDM
                     Save();
                     return;
                 }
-                if (ctx.Stop) { FinishPaused(ctx); return; }
+                if (ctx.Stop || quotaHit) { FinishPaused(ctx, quotaHit); return; }
 
                 // Non-range download: the true length is now known.
                 if (!item.RangeSupported && item.Segments.Count == 1)
@@ -586,6 +624,7 @@ namespace LocalIDM
                 CompletedIds.Enqueue(item.Id);
                 try { if (Directory.Exists(ctx.TempDir)) Directory.Delete(ctx.TempDir, true); } catch { }
                 Save();
+                RunPostDownloadProgram(item);
             }
             catch (Exception ex)
             {
@@ -596,12 +635,36 @@ namespace LocalIDM
             }
         }
 
-        private void FinishPaused(TaskContext ctx)
+        private void FinishPaused(TaskContext ctx, bool byQuota = false)
         {
-            lock (Sync) { active.Remove(ctx.Item.Id); }
+            lock (Sync)
+            {
+                active.Remove(ctx.Item.Id);
+                if (byQuota && !State.QuotaPausedIds.Contains(ctx.Item.Id)) State.QuotaPausedIds.Add(ctx.Item.Id);
+            }
             ctx.Item.Status = "Paused";
             ctx.Item.SpeedBps = 0;
             Save();
+        }
+
+        public bool TakeQuotaSignal() => Interlocked.Exchange(ref quotaSignal, 0) == 1;
+
+        public void ClearQuotaHit() { quotaHit = false; }
+
+        // Run the user's post-download program with the finished file path as the argument.
+        private void RunPostDownloadProgram(DownloadItem item)
+        {
+            string program;
+            lock (Sync) { program = PostDownload.NormalizeProgram(State.AntivirusProgram); }
+            if (program.Length == 0 || item == null) return;
+            try
+            {
+                string path = Path.Combine(item.SaveDir ?? "", item.FileName ?? "");
+                if (!File.Exists(program) || !File.Exists(path)) return;
+                ProcessStartInfo psi = new ProcessStartInfo(program, "\"" + path + "\"") { UseShellExecute = true };
+                Process.Start(psi);
+            }
+            catch { }
         }
 
         private IWebProxy BuildProxy()
@@ -689,7 +752,7 @@ namespace LocalIDM
             {
                 if (item.RangeSupported && item.FileSize > 131072)
                 {
-                    int n = Math.Min(item.MaxConnections, (int)Math.Min(16, item.FileSize / 262144));
+                    int n = Math.Min(Math.Max(1, ctx.MaxConnections), (int)Math.Min(16, item.FileSize / 262144));
                     if (n < 1) n = 1;
                     long segSize = (item.FileSize + n - 1) / n;
                     for (int i = 0; i < n; i++)
@@ -714,6 +777,7 @@ namespace LocalIDM
                     s.PartFile = "part_0.bin";
                     item.Segments.Add(s);
                     item.MaxConnections = 1;
+                    ctx.MaxConnections = 1;
                 }
             }
 
@@ -749,9 +813,9 @@ namespace LocalIDM
             DownloadItem item = ctx.Item;
             for (int idx = workerId; idx < item.Segments.Count; idx += workerCount)
             {
-                if (ctx.Stop || ctx.Error) return;
+                if (ctx.Stop || ctx.Error || quotaHit) return;
                 DownloadSegment(ctx, idx);
-                if (ctx.Stop || ctx.Error) return;
+                if (ctx.Stop || ctx.Error || quotaHit) return;
             }
         }
 
@@ -782,21 +846,26 @@ namespace LocalIDM
                     {
                         byte[] buf = new byte[65536];
                         int n;
-                        while (!ctx.Stop && !ctx.Error && (n = s.Read(buf, 0, buf.Length)) > 0)
+                        while (!ctx.Stop && !ctx.Error && !quotaHit && (n = s.Read(buf, 0, buf.Length)) > 0)
                         {
                             fs.Write(buf, 0, n);
                             seg.Done += n;
+                            if (Quotas.CountBytes(n))
+                            {
+                                quotaHit = true;
+                                Interlocked.Exchange(ref quotaSignal, 1);
+                            }
                             int limit = State.SpeedLimitKBps;
                             if (limit > 0)
                             {
-                                long perConn = Math.Max(1024, (long)limit * 1024 / Math.Max(1, item.MaxConnections));
+                                long perConn = Math.Max(1024, (long)limit * 1024 / Math.Max(1, ctx.MaxConnections));
                                 int ms = (int)(n * 1000L / perConn);
                                 if (ms > 1500) ms = 1500;
                                 if (ms > 0) Thread.Sleep(ms);
                             }
                         }
                     }
-                    if (!ctx.Stop && !ctx.Error && segLen >= 0 && seg.Done < segLen)
+                    if (!ctx.Stop && !ctx.Error && !quotaHit && segLen >= 0 && seg.Done < segLen)
                         throw new Exception("Connection closed before the segment was complete");
                 }
             }

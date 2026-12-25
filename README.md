@@ -102,12 +102,30 @@ Full status of every implemented, partial and pending feature:
   line and 512 characters. Connect timeout and read timeout are 1-600 seconds
   (defaults 30 s and 60 s). Metadata and segment requests use the saved
   User-Agent and timeouts.
+- **Server connection exceptions:** Options > Network takes `host=connections`
+  rules, one per line (for example `example.com=2` or `*.example.com=1`),
+  1-16 connections, up to 100 lines and 256 characters each. Duplicate hosts
+  and bad lines are rejected. A matching download uses the lower of its own
+  connection count and the rule, and the Details window shows the effective
+  maximum in its Connections row.
+- **Download quota:** Options > Download Quota has an on/off box, a limit in MB
+  (1-1048576) and a period in hours (1-168). While the quota is on, downloaded
+  bytes count toward the current period. When the limit is reached, active
+  downloads pause and queued downloads wait. They start again automatically
+  when the next period begins. The used bytes and period start are saved in
+  `state.xml`; the status bar shows "Quota: Off" or "Quota: used / limit".
+- **Program to run after a download:** Options > General > "Run after
+  download" takes a full path to a program or script (with a `...` browse
+  button). After each completed download, Local IDM starts the program and
+  passes the full path of the finished file as an argument. Missing or
+  relative paths are rejected in Options with an error.
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
-  show the Download Complete dialog, network settings (User-Agent preset/custom
-  text, connect/read timeouts), speed limiter in KB/s, and proxy settings with
-  proxy exceptions. The Options dialog is in `Dialogs/OptionsDialog.cs` and its
-  content scrolls when the window is short.
+  show the Download Complete dialog, program to run after a download, network
+  settings (User-Agent preset/custom text, connect/read timeouts, server
+  connection exceptions), speed limiter in KB/s, download quota, and proxy
+  settings with proxy exceptions. The Options dialog is in
+  `Dialogs/OptionsDialog.cs` and its content scrolls when the window is short.
 - **Proxy:** Options > Proxy has "Use a proxy server", proxy host, port, optional
   user name and password (Basic proxy authentication), "Do not use the proxy for
   local addresses", and a proxy exceptions list (one host or URL pattern per
@@ -188,8 +206,10 @@ Both `-x` and `/x` forms are accepted.
 - State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list with
   descriptions, queues, queue ids, scheduler queue choice, site logins,
   User-Agent, connect/read timeouts, proxy exceptions and other settings,
-  including proxy and site login passwords in plain text). Progress chart
-  history is not saved in `state.xml`. Set the environment
+  including proxy and site login passwords in plain text, server connection
+  exceptions, quota settings with used bytes and period start, and the
+  post-download program path). Progress chart history is not saved in
+  `state.xml`. Set the environment
   variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
@@ -222,6 +242,9 @@ Engine/SiteLoginService.cs    site login rules: prefix validation and longest-pr
 Engine/RequestSettings.cs     User-Agent, timeout and proxy exception rules + bypass proxy wrapper
 Engine/DownloadProperties.cs  description rules: normalize, validate, one-line text
 Engine/ProgressHistory.cs     in-memory progress samples for the details chart
+Engine/QuotaService.cs        download quota: window reset, byte count, pause/resume
+Engine/ServerConnectionRules.cs  per-server connection limit rules (host=connections)
+Engine/PostDownload.cs        post-download program path rules
 Services/SchedulerService.cs  scheduler rules and selected-queue actions
 FEATURES.md                   complete completed / partial / pending feature checklist
 docs/images/                  screenshots used in this README
@@ -489,6 +512,42 @@ HTTP Range server):
   chart and dialog were checked through the UI automation tree, not reviewed
   visually with a screenshot.
 
+Quota, server connection rule and post-download program checks (UI automation
+and a local throttled HTTP Range server):
+
+- Options validation: server exceptions `bad line` showed "Each server
+  exception must be host=connections, for example example.com=2.";
+  `127.0.0.1=20` showed "Connections must be a number from 1 to 16." The
+  antivirus path `C:\Windows\notepad_missing.exe` showed "The program file was
+  not found"; `notepad.exe` showed "Enter a full path to the program". The
+  dialog stayed open on each error.
+- Options save: ` 127.0.0.1 = 2 \n\n*.example.com=1 ` was saved as two lines
+  `127.0.0.1=2` and `*.example.com=1`. A `.cmd` script path was saved as the
+  post-download program. Turning the quota checkbox on kept 1 MB and 1 hour,
+  saved `QuotaEnabled = true` and set `QuotaWindowTicks`. The status bar showed
+  `Quota: 0 B / 1.0 MB`.
+- Quota pause: a paused 2 MiB item with 4 connections was resumed. Download
+  requests paused at 1,064,960 bytes (1.0 MB) with status `Paused`, the item id
+  in `QuotaPausedIds`, and the period start unchanged. The status bar showed
+  `Quota: 1.0 MB / 1.0 MB`. Clicking Resume again changed the item to `Queued`
+  and it did not start while the period was full.
+- Quota reset and auto-resume: a seeded state had an expired period start and
+  `QuotaUsedBytes = 1048576`, with a 256 KiB item in `QuotaPausedIds`. On the
+  next app start the period reset, the item started by itself, completed
+  (262,144 bytes), `QuotaPausedIds` became empty and `QuotaUsedBytes` counted
+  the new 262,144 bytes.
+- Post-download program: when that item completed, the saved `.cmd` script ran
+  and its marker file held the full path `...\dl\fast_av.bin`.
+- Server connection rules: with rule `127.0.0.1=2`, a 4-connection 2 MiB item
+  created 2 segments (ranges 0-1048575 and 1048576-2097151). With rule
+  `*.0.0.1=1` it created 1 segment. With non-matching rule `*.example.test=1`
+  it created 4 segments.
+- Not checked: the `...` browse button for the post-download program, a real
+  antivirus program, a quota period that expires by waiting (it was tested by
+  seeding an old period start), disabling the quota from Options, the upper
+  limits (100 rules / 16 connections), and visual review with a screenshot
+  (UI automation tree only).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -519,6 +578,13 @@ tabs, dialogs, command line and installer script).
   yet". Pauses leave a flat span on the line. The Download Complete dialog has
   only the Open file, Open folder and Close actions, and only the complete
   dialog has a show/hide switch.
+- The download quota counts bytes downloaded by Local IDM while the app runs
+  with the quota on; bytes downloaded while the quota was off are not added.
+  When the limit is reached, active downloads pause, and they resume when the
+  next period starts while the app is running. The post-download program runs
+  with the file path as its only argument; its exit code and output are not
+  checked. Server connection rules do not change the number saved on the
+  download; they limit it at start time.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.

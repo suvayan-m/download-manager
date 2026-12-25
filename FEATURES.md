@@ -88,11 +88,11 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Dial-up hang-up after download (`/h`) | Pending | Option is accepted but does nothing. |
 | Mirror / P2P sources | Pending | No mirror or P2P source selection. |
 | Media / video capture | Pending | IDM network monitoring modules and video capture panel. |
-| Download quotas | Pending | IDM can limit MB/hour or MB per some hours and resume later. |
-| Server connection exceptions | Pending | Per-server connection limit exceptions. |
+| Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
+| Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
 | Temporary directory setting | Pending | IDM lets the user move the temporary part directory. |
 | Ignore file modification time when resuming | Pending | No option for servers that change file times. |
-| Antivirus run on completion | Pending | IDM can run a selected program after a download. |
+| Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
 | Download complete sound / event sounds | Pending | IDM Sounds options and separate sound events. |
 | Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
 | Start download while showing file info dialog | Pending | IDM starts early while the info dialog is open. Our Add URL dialog starts after OK. |
@@ -139,7 +139,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 ## 5. Options and settings
 
 IDM has nine Options tabs. Local IDM has an Options dialog with Appearance,
-General, Network, Speed Limiter and Proxy sections.
+General, Network, Speed Limiter, Download Quota and Proxy sections.
 
 | IDM tab / setting | Status | Notes |
 | --- | --- | --- |
@@ -156,8 +156,8 @@ General, Network, Speed Limiter and Proxy sections.
 | File Types: address exceptions list | Pending | "The list of addresses exceptions" dialog. |
 | Connection: internet connection speed / type | Pending | No connection speed setting. |
 | Connection: max connection number | Done | Default connections 1-16 and per-download connections. |
-| Connection: per-server connection exceptions | Pending | Exceptions table. |
-| Connection: download quotas | Pending | MB/hour or MB per time window. |
+| Connection: per-server connection exceptions | Done | Options > Network: `host=connections` lines with `*.` wildcards; the lower number applies to matching downloads. |
+| Connection: download quotas | Done | Options > Download Quota: MB per period hours; pauses downloads at the limit and resumes them in the next period. |
 | Save To: default download folder | Done | Folder picker in Options and Add URL. |
 | Save To: category folders / properties | Pending | Only one default folder; categories do not have their own folders. |
 | Save To: remember last save path | Pending | No option to update default from Add URL. |
@@ -165,7 +165,7 @@ General, Network, Speed Limiter and Proxy sections.
 | Downloads: start downloads automatically | Done | Options checkbox. |
 | Downloads: hide / show download dialogs | Partial | Options > General has "Show the Download Complete dialog when a download finishes" (on by default). Start and progress dialog options are not implemented. |
 | Downloads: ignore file modification time | Pending | No resume option for changed file times. |
-| Downloads: run antivirus after download | Pending | No program-to-run setting. |
+| Downloads: run antivirus after download | Done | Options > General "Run after download" program path; runs after each completed download with the file path as an argument. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
 | Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Partial | Exceptions list is in Options > Proxy. "Find" from IE/Netscape and PASV are not implemented. |
 | Site Logins | Done | "Site Logins" dialog lists site address + user name with Add login..., Edit... and Delete login. The "Site login" editor checks the http/https address, query/fragment, user name and duplicate address. |

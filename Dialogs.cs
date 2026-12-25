@@ -132,6 +132,44 @@ public static partial class Dialogs
         return g;
     }
 
+    private static async Task<string> PickProgramAsync(Window owner, string current)
+    {
+        try
+        {
+            FileOpenPicker picker = new FileOpenPicker();
+            picker.SuggestedStartLocation = PickerLocationId.ComputerFolder;
+            picker.FileTypeFilter.Add(".exe");
+            picker.FileTypeFilter.Add(".bat");
+            picker.FileTypeFilter.Add(".cmd");
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(owner));
+            StorageFile file = await picker.PickSingleFileAsync();
+            if (file != null && !string.IsNullOrEmpty(file.Path)) return file.Path;
+        }
+        catch
+        {
+            // Picker errors keep the current text.
+        }
+        return current;
+    }
+
+    private static Grid FileRow(Window owner, TextBox tb)
+    {
+        Grid g = new Grid { ColumnSpacing = 6 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Button browse = new Button { Content = "...", Padding = new Thickness(14, 5, 14, 5) };
+        browse.Click += async (s, e) =>
+        {
+            string p = await PickProgramAsync(owner, tb.Text);
+            if (!string.IsNullOrEmpty(p)) tb.Text = p;
+        };
+        Grid.SetColumn(browse, 1);
+        g.Children.Add(tb);
+        g.Children.Add(browse);
+        return g;
+    }
+
     private static NumberBox IntBox(int value, int min, int max)
     {
         return new NumberBox

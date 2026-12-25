@@ -102,6 +102,7 @@ public sealed partial class MainPage : Page
     private async void OnTick(DispatcherQueueTimer sender, object args)
     {
         engine.SampleSpeeds();
+        engine.Quotas.Tick(DateTime.Now);
         tickCount++;
         if (engine.State.ClipboardMonitor && tickCount % 2 == 0 && !clipBusy)
             await CheckClipboardAsync();
@@ -605,6 +606,24 @@ public sealed partial class MainPage : Page
             SetText(LimitText, "Limit: unlimited");
             LimitText.Foreground = AppTheme.NeutralSecondaryBrush;
         }
+        bool quotaOn = engine.State.QuotaEnabled;
+        if (quotaOn)
+        {
+            long used, limit;
+            lock (engine.Sync)
+            {
+                used = engine.State.QuotaUsedBytes;
+                limit = QuotaService.LimitBytes(engine.State);
+            }
+            if (limit <= 0) limit = 1;
+            SetText(QuotaText, "Quota: " + DownloadEngine.FormatSize(Math.Min(used, limit)) + " / " + DownloadEngine.FormatSize(limit));
+            QuotaText.Foreground = used >= limit ? AppTheme.AccentTextBrush : AppTheme.NeutralSecondaryBrush;
+        }
+        else
+        {
+            SetText(QuotaText, "Quota: Off");
+            QuotaText.Foreground = AppTheme.NeutralSecondaryBrush;
+        }
     }
 
     private static void SetText(TextBlock tb, string text)
@@ -846,6 +865,25 @@ public sealed partial class MainPage : Page
         engine.State.ConnectTimeoutSeconds = r.ConnectTimeoutSeconds;
         engine.State.ReadTimeoutSeconds = r.ReadTimeoutSeconds;
         engine.State.ProxyExceptions = r.ProxyExceptions ?? "";
+        engine.State.ServerConnectionExceptions = r.ServerConnectionExceptions ?? "";
+        engine.State.AntivirusProgram = r.AntivirusProgram ?? "";
+        bool quotaChanged = engine.State.QuotaEnabled != r.QuotaEnabled ||
+                            engine.State.QuotaMB != r.QuotaMB ||
+                            engine.State.QuotaHours != r.QuotaHours;
+        engine.State.QuotaEnabled = r.QuotaEnabled;
+        engine.State.QuotaMB = r.QuotaMB;
+        engine.State.QuotaHours = r.QuotaHours;
+        if (!engine.State.QuotaEnabled)
+        {
+            engine.State.QuotaPausedIds.Clear();
+            engine.State.QuotaUsedBytes = 0;
+            engine.State.QuotaWindowTicks = 0;
+        }
+        else if (quotaChanged || engine.State.QuotaWindowTicks <= 0)
+        {
+            engine.State.QuotaWindowTicks = DateTime.Now.Ticks;
+            engine.State.QuotaUsedBytes = 0;
+        }
         MiClipboard.IsChecked = engine.State.ClipboardMonitor;
         engine.Save();
         if (oldTheme != engine.State.Theme || oldAccent != engine.State.Accent)

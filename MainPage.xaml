@@ -363,9 +363,10 @@
 
         <!-- Status bar -->
         <Border x:Name="StatusBorder" Grid.Row="3" BorderThickness="0,1,0,0" Padding="10,5">
-            <Grid ColumnSpacing="18">
+            <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -376,6 +377,7 @@
                 <TextBlock x:Name="SpeedText" Grid.Column="2" Text="Total speed: 0 B/s" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
                 <TextBlock x:Name="SchedulerText" Grid.Column="3" Text="Scheduler: Off" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
                 <TextBlock x:Name="LimitText" Grid.Column="4" Text="Limit: unlimited" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="QuotaText" Grid.Column="5" Text="Quota: Off" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
             </Grid>
         </Border>
     </Grid>

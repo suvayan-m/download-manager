@@ -127,7 +127,7 @@ public sealed partial class DetailsPage : Page
                 queueId = QueueService.ResolveQueueIdLocked(engine.State, live.QueueId);
                 size = live.FileSize;
                 range = live.RangeSupported;
-                maxConn = live.MaxConnections;
+                maxConn = ServerConnectionRules.Apply(engine.State.ServerConnectionExceptions, live.Url, live.MaxConnections);
                 addedT = live.AddedTicks;
                 compT = live.CompletedTicks;
                 speedBps = live.SpeedBps;

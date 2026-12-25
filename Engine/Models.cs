@@ -105,5 +105,19 @@ namespace LocalIDM
         public int ConnectTimeoutSeconds = 30;
         public int ReadTimeoutSeconds = 60;
         public string ProxyExceptions = "";    // one host or URL pattern per line
+
+        // Per-server connection limits: one host=connections rule per line.
+        public string ServerConnectionExceptions = "";
+
+        // Download quota: pause downloads after a byte limit in each time window.
+        public bool QuotaEnabled = false;
+        public int QuotaMB = 1;
+        public int QuotaHours = 1;
+        public long QuotaWindowTicks = 0;                  // start of the current window
+        public long QuotaUsedBytes = 0;                    // bytes counted in this window
+        public List<string> QuotaPausedIds = new List<string>();
+
+        // Program to run after a download completes (for example antivirus).
+        public string AntivirusProgram = "";
     }
 }
