@@ -17,6 +17,7 @@ namespace LocalIDM
         public readonly object Sync = new object();
         public AppState State = new AppState();
         public QueueService Queues;
+        public SiteLoginService SiteLogins;
         public string StatePath;
 
         private Dictionary<string, TaskContext> active = new Dictionary<string, TaskContext>();
@@ -38,6 +39,7 @@ namespace LocalIDM
         {
             StatePath = statePath;
             Queues = new QueueService(this);
+            SiteLogins = new SiteLoginService(this);
             Load();
         }
 
@@ -71,6 +73,7 @@ namespace LocalIDM
                 // A corrupt state file must not block startup.
             }
             QueueService.Normalize(State);
+            SiteLoginService.Normalize(State);
         }
 
         public void Save()
@@ -82,6 +85,7 @@ namespace LocalIDM
                 lock (Sync)
                 {
                     QueueService.Normalize(State);
+                    SiteLoginService.Normalize(State);
                     foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
                     AppState copy = new AppState();
                     copy.SpeedLimitKBps = State.SpeedLimitKBps;
@@ -106,6 +110,17 @@ namespace LocalIDM
                     foreach (DownloadQueue q in State.Queues)
                     {
                         copy.Queues.Add(new DownloadQueue { Id = q.Id, Name = q.Name });
+                    }
+                    copy.SiteLogins = new List<SiteLogin>();
+                    foreach (SiteLogin login in State.SiteLogins)
+                    {
+                        copy.SiteLogins.Add(new SiteLogin
+                        {
+                            Id = login.Id,
+                            UrlPrefix = login.UrlPrefix,
+                            User = login.User,
+                            Password = login.Password,
+                        });
                     }
                     copy.UseProxy = State.UseProxy;
                     copy.ProxyHost = State.ProxyHost ?? "";
@@ -588,6 +603,9 @@ namespace LocalIDM
             req.ReadWriteTimeout = readWriteTimeoutMs;
             IWebProxy proxy = BuildProxy();
             if (proxy != null) req.Proxy = proxy;
+            NetworkCredential siteLogin;
+            lock (Sync) { siteLogin = SiteLoginService.FindCredentialLocked(State, url); }
+            if (siteLogin != null) req.Credentials = siteLogin;
             return req;
         }
 

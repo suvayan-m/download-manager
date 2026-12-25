@@ -13,6 +13,15 @@ namespace LocalIDM
     }
 
     [Serializable]
+    public class SiteLogin
+    {
+        public string Id;
+        public string UrlPrefix;   // normalized http(s)://host[:port]/folder/
+        public string User;
+        public string Password;
+    }
+
+    [Serializable]
     public class Segment
     {
         public long Start;
@@ -59,6 +68,7 @@ namespace LocalIDM
     {
         public List<DownloadItem> Items = new List<DownloadItem>();
         public List<DownloadQueue> Queues = new List<DownloadQueue>();
+        public List<SiteLogin> SiteLogins = new List<SiteLogin>();
         public int SpeedLimitKBps = 0;      // 0 = unlimited
         public bool ClipboardMonitor = false;
         public int DefaultConnections = 8;

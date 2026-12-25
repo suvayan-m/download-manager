@@ -66,6 +66,15 @@ Full status of every implemented, partial and pending feature:
   queue pauses active and queued downloads in it. Add URL, Add Batch and
   Downloads > "Move to queue..." assign downloads to a queue. The Details window
   shows the queue name.
+- **Site logins:** Tasks > "Site Logins..." opens the Site Logins dialog with a
+  list of site addresses and user names. Add login... and Edit... open the Site
+  login editor (site address, user name, password). The dialog checks the
+  http/https address, rejects query strings and fragments, requires a user name,
+  and rejects duplicate site addresses. The address is a folder prefix; a
+  trailing slash is added when it is missing. For each download, Local IDM uses
+  the login with the longest matching prefix for metadata and all segment
+  requests. Delete login removes an entry. Passwords are masked in the editor
+  and stored in the local `state.xml` file in plain text.
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
   speed limiter in KB/s, and proxy settings. The Options content scrolls when
@@ -144,9 +153,9 @@ Both `-x` and `/x` forms are accepted.
 ## Data
 
 - State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list, queues,
-  queue ids, scheduler queue choice and settings, including any proxy password
-  in plain text). Set the environment variable `LOCALIDM_STATE` to use another
-  file (used for tests).
+  queue ids, scheduler queue choice, site logins and settings, including proxy
+  and site login passwords in plain text). Set the environment variable
+  `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
   stay.
@@ -163,13 +172,15 @@ DetailsWindow.xaml(.cs)       details window host (frame + page)
 DetailsPage.xaml(.cs)         details content: header, cards, connections, buttons
 Dialogs.cs                    Add URL, Batch, Speed Limiter, Find, Options and About dialogs
 Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
+Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
 Dialogs/SchedulerDialog.cs    Scheduler dialog
 AppTheme.cs                   accent palette, theme choice, light/dark resources, title bar
 ViewModels.cs                 bindable rows/categories, status glyphs, formatting
 NativeClipboard.cs            Win32 clipboard text helper
-Engine/Models.cs              DownloadItem, Segment, DownloadQueue, AppState
+Engine/Models.cs              DownloadItem, Segment, DownloadQueue, SiteLogin, AppState
 Engine/DownloadEngine.cs      download engine, parts, resume, merge, XML save
 Engine/QueueService.cs        queue rules: validation, assignment, start/stop, delete
+Engine/SiteLoginService.cs    site login rules: prefix validation and longest-prefix matching
 Services/SchedulerService.cs  scheduler rules and selected-queue actions
 FEATURES.md                   complete completed / partial / pending feature checklist
 docs/images/                  screenshots used in this README
@@ -305,6 +316,39 @@ Named queue checks (UI automation and a slow local HTTP Range server):
 - Not checked: assigning a queue through Add batch (only the Queue box was
   checked).
 
+Site login checks (UI automation and a local HTTP server with Basic auth):
+
+- Site Logins dialog: initially showed "No site logins yet." and Edit... /
+  Delete login were disabled. Tasks > Site Logins... opened the dialog.
+- Site login editor: Save with an empty address showed "Enter the site address,
+  for example https://example.com/files/." and stayed open. `ftp://` showed
+  "Enter an http:// or https:// site address." A valid address with an empty user
+  name showed "Enter a user name." Saving `http://127.0.0.1:8793/protected`
+  with user `siteuser` and password stored the normalized prefix
+  `http://127.0.0.1:8793/protected/` in `state.xml`.
+- Duplicate check: an address in different case with a trailing slash
+  (`HTTP://127.0.0.1:8793/PROTECTED/`) showed "A login for this site address
+  already exists." and stayed open. A login for `http://127.0.0.1:8793/` was
+  added as a second entry.
+- Edit: the editor opened with the saved address, user and masked password.
+  The user name was changed to `rootrenamed` and the new value was saved.
+  Delete login removed that entry; the status line showed the deletion and
+  `state.xml` kept the other login.
+- Authenticated download with the UI-created login: headless `-q` download of
+  `http://127.0.0.1:8793/protected/secret.bin` (2 MiB, Range server) completed,
+  exited 0, SHA-256 matched the source, and the server saw Basic authentication
+  for the metadata request and all 8 range requests.
+- Longest-prefix matching: with a wrong host-level login (`/`) and a correct
+  login for `/protected/`, the protected download succeeded with the specific
+  credentials; the wrong host credentials were not sent. An `/admin/` download
+  (only the wrong host-level login matches) failed with
+  `(401) Unauthorized`. With no login, `/protected/` also failed with 401.
+- Public download: with only a wrong host-level login, `/public/open.bin`
+  completed with matching SHA-256 and no credentials were sent (the server did
+  not challenge it).
+- Not checked: HTTPS sites, Digest/NTLM sites, site logins together with a
+  proxy, and cookie-based logins (cookies are not implemented).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -312,9 +356,12 @@ feature list, compared with IDM 6.43 build 21 (main menu, help files, Options
 tabs, dialogs, command line and installer script).
 
 - HTTP and HTTPS only (no FTP download yet; `ftp://` URLs pass the address
-  check but the HTTP client cannot download them), no cookies or login UI, no
-  proxy exceptions or automatic proxy detection. The proxy password is stored
-  in plain text in the local `state.xml` file.
+  check but the HTTP client cannot download them), no cookies, no proxy
+  exceptions or automatic proxy detection. Proxy and site login passwords are
+  stored in plain text in the local `state.xml` file.
+- Site logins work with HTTP authentication challenges (Basic, Digest or NTLM
+  as offered by the server). There is no in-app web form login. The site address
+  is a folder prefix and matching is case-insensitive.
 - Scheduler runs only while the app is open and only in the scheduled minute;
   its queue choice applies to both start and stop; shutdown/reboot actions and
   background scheduling are pending.

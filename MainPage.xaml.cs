@@ -742,6 +742,32 @@ public sealed partial class MainPage : Page
         RefreshRows();
     }
 
+    // ---------- site logins ----------
+
+    private async void OnSiteLogins(object sender, RoutedEventArgs e) => await ShowSiteLoginsAsync();
+
+    private async Task ShowSiteLoginsAsync()
+    {
+        while (true)
+        {
+            SiteLoginsResult r = await Dialogs.SiteLoginsAsync(App.MainWindow, engine);
+            if (r == null || string.IsNullOrEmpty(r.Command)) break;
+            if (r.Command == "add")
+            {
+                SiteLoginInput input = await Dialogs.SiteLoginEditorAsync(App.MainWindow, engine.SiteLogins, null);
+                if (input != null) engine.SiteLogins.Add(input.Url, input.User, input.Password);
+            }
+            else if (r.Command == "edit")
+            {
+                SiteLogin existing = engine.SiteLogins.Find(r.LoginId);
+                if (existing == null) continue;
+                SiteLoginInput input = await Dialogs.SiteLoginEditorAsync(App.MainWindow, engine.SiteLogins, existing);
+                if (input != null) engine.SiteLogins.Update(existing.Id, input.Url, input.User, input.Password);
+            }
+            await Task.Delay(40);
+        }
+    }
+
     private async void OnOptions(object sender, RoutedEventArgs e)
     {
         OptionsResult r = await Dialogs.OptionsAsync(App.MainWindow, engine.State, DefaultDir());

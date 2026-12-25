@@ -82,7 +82,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. |
 | Proxy exceptions list | Pending | No per-host bypass list. |
 | Auto-detect proxy from Internet Explorer / "Find" | Pending | Proxy must be entered manually. |
-| Site logins / authentication | Pending | No username/password UI for protected sites or per-directory logins. |
+| Site logins / authentication | Done | Tasks > "Site Logins..." stores URL prefix + user name + password. The longest matching prefix is used for metadata and every segment request through normal HTTP authentication (Basic/Digest/NTLM challenges). Passwords are stored in local `state.xml` in plain text. |
 | Cookies | Pending | No cookie storage or cookie options. |
 | Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
 | Dial-up hang-up after download (`/h`) | Pending | Option is accepted but does nothing. |
@@ -168,7 +168,7 @@ General, Speed Limiter and Proxy sections.
 | Downloads: run antivirus after download | Pending | No program-to-run setting. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
 | Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Pending | Not implemented. |
-| Site Logins | Pending | List of URL + username/password pairs. |
+| Site Logins | Done | "Site Logins" dialog lists site address + user name with Add login..., Edit... and Delete login. The "Site login" editor checks the http/https address, query/fragment, user name and duplicate address. |
 | Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
 | Sounds | Pending | Sound file per download event, browse, test. |
 | Speed limiter setting | Done | Options field and Speed Limiter dialog; saved. |
@@ -306,5 +306,9 @@ All Site Grabber features are **Pending**.
 - The proxy user name and password are stored in `state.xml` as plain text.
   Only one manual HTTP proxy is supported; there is no bypass list or proxy
   auto-detection.
+- Site login passwords are also stored in `state.xml` as plain text. Site
+  logins work with servers that send an HTTP authentication challenge; there is
+  no in-app web form login and no cookie storage yet. A site address is used as
+  a folder prefix (trailing slash added), and matching is case-insensitive.
 - The app uses a debug package identity through `winapp run` or `dotnet run`.
   For distribution it still needs an MSIX package and signature.
