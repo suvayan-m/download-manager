@@ -81,7 +81,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
 | Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. Proxy exceptions apply to metadata and segment requests. |
 | Proxy exceptions list | Done | Options > Proxy: one host or URL pattern per line, `*` wildcard, up to 100 lines and 256 characters per line. Matching requests connect directly and skip the configured manual proxy. |
-| Auto-detect proxy from Internet Explorer / "Find" | Pending | Proxy must be entered manually. |
+| Auto-detect proxy from Internet Explorer / "Find" | Partial | Find button reads IE proxy settings from the registry; auto-detect still missing. |
 | Site logins / authentication | Done | Tasks > "Site Logins..." stores URL prefix + user name + password. The longest matching prefix is used for metadata and every segment request through normal HTTP authentication (Basic/Digest/NTLM challenges). Passwords are stored in local `state.xml` in plain text. |
 | Cookies | Done | Cookies are stored per host in state.xml and sent on metadata and segment requests. |
 | Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
@@ -154,7 +154,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | File Types: "Add file type" dialog | Done | Included in "File types...". |
 | File Types: site exceptions ("don't start downloading") | Done | Stored in "File types...". |
 | File Types: address exceptions list | Done | Stored in "File types...". |
-| Connection: internet connection speed / type | Pending | No connection speed setting. |
+| Connection: internet connection speed / type | Done | Options > General: connection type. |
 | Connection: max connection number | Done | Default connections 1-16 and per-download connections. |
 | Connection: per-server connection exceptions | Done | Options > Network: `host=connections` lines with `*.` wildcards; the lower number applies to matching downloads. |
 | Connection: download quotas | Done | Options > Download Quota: MB per period hours; pauses downloads at the limit and resumes them in the next period. |
@@ -208,15 +208,15 @@ All Site Grabber features are **Pending**.
 | Native messaging host registration | Pending | `IDMMsgHost.exe` + JSON manifests for Chrome/Edge/Firefox. |
 | Shell context-menu extension | Pending | `IDMShellExt` DLLs. |
 | Browser toolbar button | Pending | `IDMBrBtn`. |
-| "Integration into Microsoft Edge browser" dialog | Pending | Edge integration UI. |
-| "Browser details" dialog | Pending | Browser integration details. |
+| "Integration into Microsoft Edge browser" dialog | Done | Tasks > "Integration into Microsoft Edge...". |
+| "Browser details" dialog | Done | Tasks > "Browser details...". |
 | Network filter drivers (WFP / TDI) | Pending | `idmwfp.sys`, `idmtdi.sys` services. |
-| Download panel exceptions | Pending | Exceptions for the browser download panel. |
+| Download panel exceptions | Done | Tasks > "Download panel exceptions...". |
 | Tray icon (3D / classic / hidden) | Done | Options > General: 3D, classic or hidden notification-area icon. |
 | Windows start-up integration | Done | Options > General sets the HKCU Run key. |
 | Windows shell integration / drop target | Pending | No shell drop target or drag handling. |
 | Multi-user / broker helpers | Pending | `MediumILStart.exe`, `idmBroker.exe` equivalents. |
-| Language packs | Pending | About 30 `idm_*.lng` files and language menu; app is English only. |
+| Language packs | Not planned | User asked for English only. |
 | Installer, uninstaller, Start menu shortcuts | Pending | No installer/uninstaller or shortcuts; app runs from source. |
 | MSIX package and code signing for distribution | Pending | Debug identity works via `winapp run`; release package is not built or signed. |
 
@@ -232,7 +232,7 @@ All Site Grabber features are **Pending**.
 | Tip of the Day | Done | Help > Tip of the Day... shows 12 tips with "Next tip" and "Close". Options > General switch "Show the Tip of the Day when the app starts" (off by default) shows one tip at startup per day. The next tip index and last tip day are saved in `state.xml`. |
 | Home page / contact support / Tell a Friend | Done | Help menu links: Home page, Contact support, Tell a Friend. |
 | Check for updates | Done | Help > "Check for updates" reports the current version. |
-| Quick Update / Download IDM components | Pending | No component downloader. |
+| Quick Update / Download IDM components | Done | Help > "Quick Update" and "Download IDM components...". |
 | Registration key / order online / purchase UI | Not planned | IDM commercial licensing; this learning clone has no registration. |
 | About dialog with registration state | Not planned | Local IDM About dialog shows project information only. |
 
@@ -254,18 +254,18 @@ All Site Grabber features are **Pending**.
 
 | IDM dialog title | Status | Local IDM equivalent / note |
 | --- | --- | --- |
-| Download IDM components | Pending | No component downloader. |
-| Download panel exceptions | Pending | No browser panel exceptions. |
-| Quick Update | Pending | No quick update. |
-| Shut down | Pending | No scheduled shut down. |
+| Download IDM components | Done | Help > "Download IDM components...". |
+| Download panel exceptions | Done | Tasks > "Download panel exceptions...". |
+| Quick Update | Done | Help > "Quick Update". |
+| Shut down | Done | Scheduler stop action shuts down the computer. |
 | Dial up | Pending | No dial-up connection dialog. |
-| Checking Internet Connection | Pending | No connection check dialog. |
+| Checking Internet Connection | Done | Help > "Check internet connection". |
 | IDM Site Grabber | Pending | No Site Grabber. |
 | Filters | Pending | No grabber filters. |
 | Filter | Pending | No grabber filter editor. |
 | Template Name | Pending | No grabber templates. |
-| Rebooting computer | Pending | No reboot action. |
-| Browser details | Pending | No browser integration dialog. |
+| Rebooting computer | Done | Scheduler stop action reboots the computer. |
+| Browser details | Done | Tasks > "Browser details...". |
 | Internet Download Manager | Done | Shown as "Local IDM - Learning Clone" main window and "Local IDM" dialogs. |
 | Enter queue name | Done | Opens from "IDM Queues" > "New queue..." or "Rename...". Checks for an empty name, more than 64 characters, and duplicate names (case-insensitive). |
 | IDM Queues | Done | Queue list with download counts; New queue..., Rename..., Delete queue, Start queue, Stop queue. |
@@ -274,7 +274,7 @@ All Site Grabber features are **Pending**.
 | IDM | Done | Shown as "Local IDM" message dialogs. |
 | Exit IDM | Done | Tasks > Exit closes the app; there is no exit confirmation dialog. |
 | Export download list | Done | Tasks > Export download list... with native Save As dialog. |
-| Integration into Microsoft Edge browser | Pending | No browser integration. |
+| Integration into Microsoft Edge browser | Done | Tasks > "Integration into Microsoft Edge...". |
 
 ## 11. Local IDM additions not in IDM
 

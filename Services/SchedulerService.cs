@@ -1,5 +1,6 @@
 #nullable disable
 using System;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace LocalIDM
@@ -81,8 +82,19 @@ namespace LocalIDM
                 changed = true;
                 if (string.IsNullOrEmpty(queueId)) engine.PauseAll();
                 else engine.Queues.Stop(queueId);
-                if (string.Equals(state.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase))
+                string action = state.ScheduleStopAction ?? "Stop";
+                if (string.Equals(action, "Exit", StringComparison.OrdinalIgnoreCase))
                     exit = true;
+                else if (string.Equals(action, "Shutdown", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { Process.Start(new ProcessStartInfo("shutdown", "/s /t 30") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+                    exit = true;
+                }
+                else if (string.Equals(action, "Reboot", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { Process.Start(new ProcessStartInfo("shutdown", "/r /t 30") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+                    exit = true;
+                }
             }
 
             if (changed) engine.Save();

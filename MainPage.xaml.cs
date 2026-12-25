@@ -1000,6 +1000,18 @@ public sealed partial class MainPage : Page
         engine.Save();
     }
 
+    private async void OnBrowserDetails(object sender, RoutedEventArgs e) => await Dialogs.BrowserDetailsAsync(App.MainWindow);
+
+    private async void OnEdgeIntegration(object sender, RoutedEventArgs e) => await Dialogs.EdgeIntegrationAsync(App.MainWindow);
+
+    private async void OnDownloadPanelExceptions(object sender, RoutedEventArgs e) => await Dialogs.DownloadPanelExceptionsAsync(App.MainWindow, "");
+
+    private async void OnCheckInternet(object sender, RoutedEventArgs e) => await Dialogs.CheckInternetAsync(App.MainWindow);
+
+    private async void OnQuickUpdate(object sender, RoutedEventArgs e) => await Dialogs.QuickUpdateAsync(App.MainWindow);
+
+    private async void OnDownloadComponents(object sender, RoutedEventArgs e) => await Dialogs.DownloadComponentsAsync(App.MainWindow);
+
     private async Task ShowSiteLoginsAsync()
     {
         while (true)
@@ -1032,6 +1044,7 @@ public sealed partial class MainPage : Page
         engine.State.RememberLastSavePath = r.RememberLastSavePath;
         engine.State.TempDir = r.TempDir ?? "";
         engine.State.DefaultConnections = r.Connections;
+        engine.State.ConnectionType = r.ConnectionType ?? "LAN";
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;
         engine.State.ShowCompleteDialog = r.ShowCompleteDialog;

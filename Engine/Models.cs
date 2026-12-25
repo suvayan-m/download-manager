@@ -93,6 +93,7 @@ namespace LocalIDM
         public string TempDir = "";                 // empty = .idm-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
+        public string ConnectionType = "LAN";    // connection type (Dial-up/DSL/Cable/LAN)
         public bool ShowStartDialog = true;      // show the file info dialog when adding a download
         public bool ShowProgressDialog = true;   // open the details window for new downloads
         public string CompleteSoundFile = "";    // sound played when a download completes

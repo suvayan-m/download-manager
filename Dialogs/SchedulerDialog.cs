@@ -67,8 +67,12 @@ public static partial class Dialogs
         ComboBox cbAction = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
         ComboBoxItem actStop = new ComboBoxItem { Content = "Stop all downloads", Tag = "Stop" };
         ComboBoxItem actExit = new ComboBoxItem { Content = "Exit Local IDM", Tag = "Exit" };
+        ComboBoxItem actShutdown = new ComboBoxItem { Content = "Shut down the computer", Tag = "Shutdown" };
+        ComboBoxItem actReboot = new ComboBoxItem { Content = "Reboot the computer", Tag = "Reboot" };
         cbAction.Items.Add(actStop);
         cbAction.Items.Add(actExit);
+        cbAction.Items.Add(actShutdown);
+        cbAction.Items.Add(actReboot);
         cbAction.SelectedItem = string.Equals(state.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase) ? actExit : actStop;
 
         (string Key, string Name)[] dayDefs =

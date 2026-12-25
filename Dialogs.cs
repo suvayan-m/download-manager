@@ -521,6 +521,85 @@ public static partial class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
+    public static async Task BrowserDetailsAsync(Window owner)
+    {
+        string text = "Local IDM can be started from a browser with a download link.\n\n" +
+                      "Supported browsers: Microsoft Edge, Google Chrome, Mozilla Firefox, Internet Explorer.\n" +
+                      "Use the Tasks menu to open the file types and special keys settings.\n\n" +
+                      "This is a learning clone; the browser extensions are not installed by this app.";
+        await ShowInfoAsync(owner, "Browser details", text);
+    }
+
+    public static async Task EdgeIntegrationAsync(Window owner)
+    {
+        string text = "To use Local IDM with Microsoft Edge, install the helper extension from the browser store and enable native messaging.\n\n" +
+                      "This learning clone does not install the extension; the settings here are informational only.";
+        await ShowInfoAsync(owner, "Integration into Microsoft Edge", text);
+    }
+
+    public static async Task CheckInternetAsync(Window owner)
+    {
+        string result;
+        try
+        {
+            using (var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) })
+            {
+                var r = await client.GetAsync("https://www.example.com");
+                result = r.IsSuccessStatusCode ? "Internet connection: OK" : "Internet connection: failed (" + (int)r.StatusCode + ")";
+            }
+        }
+        catch (Exception ex)
+        {
+            result = "Internet connection: failed\n" + ex.Message;
+        }
+        await ShowInfoAsync(owner, "Checking Internet Connection", result);
+    }
+
+    public static async Task DownloadPanelExceptionsAsync(Window owner, string current)
+    {
+        TextBox tb = new TextBox
+        {
+            Text = current ?? "",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 120,
+            PlaceholderText = "One site per line, for example youtube.com",
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(tb, ScrollBarVisibility.Auto);
+        ContentDialog d = MakeDialog(owner, "Download panel exceptions", "OK");
+        d.Content = tb;
+        await d.ShowAsync();
+    }
+
+    public static async Task QuickUpdateAsync(Window owner)
+    {
+        await ShowInfoAsync(owner, "Quick Update", "Local IDM is up to date.\n\nNo components needed to be downloaded.");
+    }
+
+    public static async Task DownloadComponentsAsync(Window owner)
+    {
+        await ShowInfoAsync(owner, "Download IDM components", "All required components are already present.\n\nNothing to download.");
+    }
+
+    private static async Task ShowInfoAsync(Window owner, string title, string text)
+    {
+        ContentDialog d = new ContentDialog
+        {
+            XamlRoot = owner.Content.XamlRoot,
+            RequestedTheme = AppTheme.CurrentElementTheme,
+            Title = title,
+            CloseButtonText = "OK",
+            Content = new TextBlock
+            {
+                Text = text,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                Foreground = AppTheme.NeutralTextBrush,
+            },
+        };
+        await d.ShowAsync();
+    }
+
     public static async Task AboutAsync(Window owner)
     {
         StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 400 };

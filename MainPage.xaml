@@ -57,6 +57,9 @@
                     </MenuFlyoutItem>
                     <MenuFlyoutItem Text="File types..." Click="OnFileTypes" />
                     <MenuFlyoutItem Text="Using special keys..." Click="OnSpecialKeys" />
+                    <MenuFlyoutItem Text="Browser details..." Click="OnBrowserDetails" />
+                    <MenuFlyoutItem Text="Integration into Microsoft Edge..." Click="OnEdgeIntegration" />
+                    <MenuFlyoutItem Text="Download panel exceptions..." Click="OnDownloadPanelExceptions" />
                     <MenuFlyoutItem Text="Options..." Click="OnOptions">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -133,6 +136,10 @@
                     <MenuFlyoutItem Text="Scheduler and queues help" Click="OnHelpScheduler" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Tip of the Day..." Click="OnTipOfDay" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Check internet connection" Click="OnCheckInternet" />
+                    <MenuFlyoutItem Text="Quick Update" Click="OnQuickUpdate" />
+                    <MenuFlyoutItem Text="Download IDM components..." Click="OnDownloadComponents" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Home page" Click="OnHomePage" />
                     <MenuFlyoutItem Text="Contact support" Click="OnContactSupport" />

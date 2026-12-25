@@ -151,6 +151,7 @@ namespace LocalIDM
                     copy.ShutdownAfterComplete = State.ShutdownAfterComplete;
                     copy.ShowStartDialog = State.ShowStartDialog;
                     copy.ShowProgressDialog = State.ShowProgressDialog;
+                    copy.ConnectionType = State.ConnectionType ?? "LAN";
                     copy.FileTypes = State.FileTypes ?? "";
                     copy.FileTypeSites = State.FileTypeSites ?? "";
                     copy.FileTypeAddresses = State.FileTypeAddresses ?? "";

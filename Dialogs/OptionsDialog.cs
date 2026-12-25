@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -28,6 +29,7 @@ public sealed class OptionsResult
     public int ListFontSize;
     public bool UseProxy, ProxyBypassLocal;
     public string ProxyHost, ProxyUser, ProxyPassword;
+    public string ConnectionType;
     public int ProxyPort;
     public string UserAgent;
     public int ConnectTimeoutSeconds, ReadTimeoutSeconds;
@@ -53,6 +55,10 @@ public static partial class Dialogs
             PlaceholderText = "Optional; empty = .idm-temp in the save folder",
         };
         NumberBox nbConn = IntBox(state.DefaultConnections, 1, 16);
+        ComboBox cbConnType = new ComboBox { MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (string ct in new[] { "Dial-up", "DSL", "Cable", "LAN" })
+            cbConnType.Items.Add(new ComboBoxItem { Content = ct, Tag = ct });
+        cbConnType.SelectedItem = cbConnType.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == (state.ConnectionType ?? "LAN")) ?? cbConnType.Items.Last();
         CheckBox cbStart = new CheckBox
         {
             Content = "Start downloads automatically when they are added",
@@ -208,7 +214,36 @@ public static partial class Dialogs
         ScrollViewer.SetVerticalScrollBarVisibility(tbProxyExceptions, ScrollBarVisibility.Auto);
 
         StackPanel proxy = new StackPanel { Spacing = 10 };
+        Button btnFindProxy = new Button { Content = "Find proxy", HorizontalAlignment = HorizontalAlignment.Left };
+        btnFindProxy.Click += (s, e) =>
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                {
+                    if (key == null) return;
+                    object enable = key.GetValue("ProxyEnable");
+                    object server = key.GetValue("ProxyServer");
+                    if (enable is int ei && ei == 1 && server is string ps && !string.IsNullOrWhiteSpace(ps))
+                    {
+                        cbUseProxy.IsChecked = true;
+                        string host = ps;
+                        int port = 8080;
+                        if (host.Contains(":"))
+                        {
+                            string[] parts = host.Split(':');
+                            host = parts[0];
+                            if (parts.Length > 1) int.TryParse(parts[1], out port);
+                        }
+                        tbProxyHost.Text = host;
+                        nbProxyPort.Value = port > 0 ? port : 8080;
+                    }
+                }
+            }
+            catch { }
+        };
         proxy.Children.Add(cbUseProxy);
+        proxy.Children.Add(btnFindProxy);
         proxy.Children.Add(Row("Proxy host:", tbProxyHost));
         proxy.Children.Add(Row("Port:", nbProxyPort));
         proxy.Children.Add(Row("User name (optional):", tbProxyUser));
@@ -273,6 +308,7 @@ public static partial class Dialogs
         general.Children.Add(Row("Temporary folder:", FolderRow(owner, tbTempDir)));
         general.Children.Add(new TextBlock { Text = "Part files go to <temporary folder>\\LocalIDM\\<download id>. Leave this empty to keep them in the .idm-temp folder next to the downloaded file. Changing this does not move parts of downloads that are already paused.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(Row("Default connections:", nbConn));
+        general.Children.Add(Row("Connection type:", cbConnType));
         general.Children.Add(new TextBlock { Text = "1 to 16 connections per download.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
@@ -465,6 +501,7 @@ public static partial class Dialogs
                 TempDir = tempDir,
                 RememberLastSavePath = cbRemember.IsChecked == true,
                 Connections = ReadInt(nbConn, 1, 16),
+                ConnectionType = (cbConnType.SelectedItem as ComboBoxItem)?.Tag as string ?? "LAN",
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
                 ShowCompleteDialog = cbComplete.IsChecked == true,
