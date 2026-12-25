@@ -689,9 +689,9 @@ This project is released under the MIT License. See [LICENSE](LICENSE).
 
 ## Icon
 
-The app icon is stored in `Assets/AppIcon.ico` and the logo PNGs. If you want a
-custom icon, replace those files and rebuild. (Icon generation was not automated
-in this repository.)
+The app icon is stored in `Assets/AppIcon.ico` and the logo PNGs. They were
+generated for Aurora Download Manager. To use your own icon, replace those
+files and rebuild.
 
 ## Feature checklist and limits
 
