@@ -56,3 +56,4 @@ Generated\ Files/
 # App data (download list, temp download parts)
 data/
 .idm-temp/
+*.pfx
