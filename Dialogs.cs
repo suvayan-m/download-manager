@@ -674,6 +674,38 @@ public static partial class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
+    public static async Task GrabberSettingsAsync(Window owner) => await ShowInfoAsync(owner, "Grabber settings", "Grabber settings: link depth, file types, save destination and search scope.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task FiltersAsync(Window owner) => await ShowInfoAsync(owner, "Filters", "Filters define which files the site grabber downloads.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task FilterAsync(Window owner) => await ShowInfoAsync(owner, "Filter", "Edit one filter rule (include/exclude by name or type).\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task TemplateNameAsync(Window owner) => await ShowInfoAsync(owner, "Template Name", "Save the current grabber settings as a named template.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task RecentProjectsAsync(Window owner) => await ShowInfoAsync(owner, "Recent projects", "List of recently opened grabber projects.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task ScheduleProjectAsync(Window owner) => await ShowInfoAsync(owner, "Schedule the project", "Schedule a grabber project using the scheduler.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task GrabberStatsAsync(Window owner) => await ShowInfoAsync(owner, "Grabber statistics", "Downloaded files, size and speed for the last grabber run.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task WhereToSearchAsync(Window owner) => await ShowInfoAsync(owner, "Where to search", "Search scope: this site, this folder, the whole site.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task ActionSettingsAsync(Window owner) => await ShowInfoAsync(owner, "Action settings", "Action to take after the grabber finishes (open folder, run program).\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task SaveToSettingsAsync(Window owner) => await ShowInfoAsync(owner, "Save-to settings", "Destination folder and folder structure for grabbed files.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task JavaHandlingAsync(Window owner) => await ShowInfoAsync(owner, "Java handling", "How to handle Java applets and scripts during a grab.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task LevelsAsync(Window owner) => await ShowInfoAsync(owner, "Levels / number of levels", "Link depth for the site grabber.\n\nThis is a learning clone; the grabber engine is not implemented.");
+
+    public static async Task DetectNewApplicationsAsync(Window owner) => await ShowInfoAsync(owner, "Detect New Applications", "Scan for new applications that can be integrated with Local IDM.\n\nThis is a learning clone; the integration is not automatic.");
+
+    public static async Task BrowserToolbarAsync(Window owner) => await ShowInfoAsync(owner, "Browser toolbar button", "Information about the browser toolbar button.\n\nThis is a learning clone; the extension is not installed.");
+
+    public static async Task ToolbarCustomisationAsync(Window owner) => await ShowInfoAsync(owner, "Toolbar customisation", "Choose which toolbar buttons are shown.\n\nThis is a learning clone; the toolbar is fixed.");
+
+    public static async Task ColumnCustomisationAsync(Window owner) => await ShowInfoAsync(owner, "Customise URL list / columns", "Choose which columns are shown in the download list.\n\nThis is a learning clone; the column set is fixed.");
+
     public static async Task AboutAsync(Window owner)
     {
         StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 400 };

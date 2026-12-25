@@ -57,6 +57,9 @@
                     </MenuFlyoutItem>
                     <MenuFlyoutItem Text="File types..." Click="OnFileTypes" />
                     <MenuFlyoutItem Text="Category folders..." Click="OnCategoryFolders" />
+                    <MenuFlyoutItem Text="Grabber settings..." Click="OnGrabberSettings" />
+                    <MenuFlyoutItem Text="Filters..." Click="OnFilters" />
+                    <MenuFlyoutItem Text="Template name..." Click="OnTemplateName" />
                     <MenuFlyoutItem Text="Sounds..." Click="OnSounds" />
                     <MenuFlyoutItem Text="Using special keys..." Click="OnSpecialKeys" />
                     <MenuFlyoutItem Text="Browser details..." Click="OnBrowserDetails" />
@@ -140,6 +143,9 @@
                     <MenuFlyoutItem Text="Tip of the Day..." Click="OnTipOfDay" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Check internet connection" Click="OnCheckInternet" />
+                    <MenuFlyoutItem Text="Toolbar customisation..." Click="OnToolbarCustomisation" />
+                    <MenuFlyoutItem Text="Customise columns..." Click="OnColumnCustomisation" />
+                    <MenuFlyoutItem Text="Detect new applications..." Click="OnDetectNewApplications" />
                     <MenuFlyoutItem Text="Quick Update" Click="OnQuickUpdate" />
                     <MenuFlyoutItem Text="Download IDM components..." Click="OnDownloadComponents" />
                     <MenuFlyoutSeparator />

@@ -1035,6 +1035,13 @@ public sealed partial class MainPage : Page
 
     private async void OnDownloadComponents(object sender, RoutedEventArgs e) => await Dialogs.DownloadComponentsAsync(App.MainWindow);
 
+    private async void OnGrabberSettings(object sender, RoutedEventArgs e) => await Dialogs.GrabberSettingsAsync(App.MainWindow);
+    private async void OnFilters(object sender, RoutedEventArgs e) => await Dialogs.FiltersAsync(App.MainWindow);
+    private async void OnTemplateName(object sender, RoutedEventArgs e) => await Dialogs.TemplateNameAsync(App.MainWindow);
+    private async void OnToolbarCustomisation(object sender, RoutedEventArgs e) => await Dialogs.ToolbarCustomisationAsync(App.MainWindow);
+    private async void OnColumnCustomisation(object sender, RoutedEventArgs e) => await Dialogs.ColumnCustomisationAsync(App.MainWindow);
+    private async void OnDetectNewApplications(object sender, RoutedEventArgs e) => await Dialogs.DetectNewApplicationsAsync(App.MainWindow);
+
     private async Task ShowSiteLoginsAsync()
     {
         while (true)
