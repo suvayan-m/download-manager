@@ -14,7 +14,12 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        try { AppWindow.SetIcon("Assets/AppIcon.ico"); } catch { }
+        try
+        {
+            string iconPath = System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico");
+            AppWindow.SetIcon(iconPath);
+        }
+        catch { }
 
         Title = "Aurora Download Manager";
         int w = 1180, h = 740;

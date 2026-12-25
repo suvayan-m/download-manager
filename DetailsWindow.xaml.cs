@@ -12,6 +12,7 @@ public sealed partial class DetailsWindow : Window
     {
         InitializeComponent();
         Root.RequestedTheme = AppTheme.CurrentElementTheme;
+        try { AppWindow.SetIcon(System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico")); } catch { }
         AppTheme.StyleCaptionBar(AppWindow);
 
         int w = 820, h = 740;

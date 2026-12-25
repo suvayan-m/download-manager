@@ -17,6 +17,7 @@ public sealed partial class DropTargetWindow : Window
     {
         InitializeComponent();
         Title = "Aurora Download Manager - Drop target";
+        try { AppWindow.SetIcon(System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico")); } catch { }
         int w = 260, h = 140;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(w, h));
         // allow drag over
