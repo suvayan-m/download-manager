@@ -62,6 +62,8 @@ namespace LocalIDM
         public string ETag = "";           // server validator from the metadata response
         public string LastModified = "";   // server Last-Modified header
         public string Referer = "";        // parent web page sent in the Referer header
+        public string Mirrors = "";         // alternate download URLs, one per line
+        public int MirrorIndex = 0;         // index of the next mirror to try (0 = primary already tried)
         public long BytesDone;
         public List<Segment> Segments = new List<Segment>();
 
@@ -171,5 +173,13 @@ namespace LocalIDM
 
         // Program to run after a download completes (for example antivirus).
         public string AntivirusProgram = "";
+
+        // Browser integration (General): basic or advanced, and which browsers to capture.
+        public string BrowserIntegrationMode = "basic";   // basic, advanced
+        public bool CaptureEdge = true;
+        public bool CaptureChrome = true;
+        public bool CaptureFirefox = true;
+        public bool CaptureIE = true;
+        public string CustomBrowserPath = "";      // optional browser exe added with "Add Browser..."
     }
 }

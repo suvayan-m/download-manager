@@ -9,7 +9,7 @@ namespace LocalIDM;
 
 public sealed class DownloadPropertiesInfo
 {
-    public string FileName, Url, Folder, Queue, Status, Size, Added, Completed, Description, LastTry, Referer;
+    public string FileName, Url, Folder, Queue, Status, Size, Added, Completed, Description, LastTry, Referer, Mirrors;
 
     // Copy the item data under the engine lock, so the dialog shows a stable view.
     public static DownloadPropertiesInfo From(DownloadEngine engine, DownloadItem it)
@@ -28,6 +28,7 @@ public sealed class DownloadPropertiesInfo
             info.Completed = it.CompletedTicks > 0 ? new DateTime(it.CompletedTicks).ToString("yyyy-MM-dd HH:mm:ss") : "-";
             info.LastTry = it.LastTryTicks > 0 ? new DateTime(it.LastTryTicks).ToString("yyyy-MM-dd HH:mm:ss") : "-";
             info.Referer = it.Referer ?? "";
+            info.Mirrors = it.Mirrors ?? "";
             info.Description = it.Description ?? "";
         }
         return info;
@@ -72,6 +73,7 @@ public static partial class Dialogs
         details.Children.Add(InfoRow("Date completed:", info.Completed));
         details.Children.Add(InfoRow("Last try date:", info.LastTry));
         details.Children.Add(InfoRow("Referer:", info.Referer));
+        details.Children.Add(InfoRow("Mirrors:", info.Mirrors));
 
         TextBox tbDescription = new TextBox
         {

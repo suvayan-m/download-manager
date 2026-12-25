@@ -437,7 +437,7 @@ namespace LocalIDM
 
         // ---------- public operations ----------
 
-        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections, string queueId = null, string referer = null)
+        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections, string queueId = null, string referer = null, string mirrors = null)
         {
             url = (url ?? "").Trim();
             if (url.Length == 0) return null;
@@ -462,6 +462,7 @@ namespace LocalIDM
             item.Status = "Queued";
             item.AddedTicks = DateTime.Now.Ticks;
             item.Referer = RequestSettings.NormalizeReferer(referer);
+            item.Mirrors = (mirrors ?? "").Trim();
             item.MaxConnections = Math.Max(1, Math.Min(16, maxConnections <= 0 ? State.DefaultConnections : maxConnections));
 
             lock (Sync)
@@ -769,6 +770,34 @@ namespace LocalIDM
             }
         }
 
+        private bool TryAdvanceMirror(DownloadItem item)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.Mirrors)) return false;
+            string[] lines = item.Mirrors.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            while (item.MirrorIndex < lines.Length)
+            {
+                string next = lines[item.MirrorIndex].Trim();
+                item.MirrorIndex++;
+                if (next.Length == 0) continue;
+                if (!next.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                    !next.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                    !next.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(next, item.Url, StringComparison.OrdinalIgnoreCase)) continue;
+                try { if (Directory.Exists(TempDirFor(item))) Directory.Delete(TempDirFor(item), true); } catch { }
+                item.Url = next;
+                item.MetaResolved = false;
+                item.RangeSupported = false;
+                item.FileSize = 0;
+                item.ETag = "";
+                item.LastModified = "";
+                item.Segments = new List<Segment>();
+                item.BytesDone = 0;
+                item.Error = "";
+                return true;
+            }
+            return false;
+        }
+
         private void RunItem(TaskContext ctx)
         {
             DownloadItem item = ctx.Item;
@@ -795,6 +824,15 @@ namespace LocalIDM
                     CheckFileInfoBeforeResume(item, ctx);
                     if (ctx.Error)
                     {
+                        if (TryAdvanceMirror(item))
+                        {
+                            ctx.Error = false;
+                            ctx.ErrorMessage = null;
+                            item.Status = "Downloading";
+                            Save();
+                            RunItem(ctx);
+                            return;
+                        }
                         lock (Sync) { active.Remove(item.Id); }
                         item.Status = "Error";
                         item.Error = ctx.ErrorMessage ?? "URL check failed";
@@ -831,6 +869,15 @@ namespace LocalIDM
 
                 if (ctx.Error)
                 {
+                    if (TryAdvanceMirror(item))
+                    {
+                        ctx.Error = false;
+                        ctx.ErrorMessage = null;
+                        item.Status = "Downloading";
+                        Save();
+                        RunItem(ctx);
+                        return;
+                    }
                     item.Status = "Error";
                     item.Error = ctx.ErrorMessage ?? "Download failed";
                     Save();
@@ -856,6 +903,15 @@ namespace LocalIDM
                 }
                 if (!allDone)
                 {
+                    if (TryAdvanceMirror(item))
+                    {
+                        ctx.Error = false;
+                        ctx.ErrorMessage = null;
+                        item.Status = "Downloading";
+                        Save();
+                        RunItem(ctx);
+                        return;
+                    }
                     item.Status = "Error";
                     item.Error = "Not all segments completed";
                     Save();
@@ -879,6 +935,16 @@ namespace LocalIDM
             }
             catch (Exception ex)
             {
+                DownloadItem mi = ctx.Item;
+                if (TryAdvanceMirror(mi))
+                {
+                    ctx.Error = false;
+                    ctx.ErrorMessage = null;
+                    mi.Status = "Downloading";
+                    Save();
+                    RunItem(ctx);
+                    return;
+                }
                 lock (Sync) { active.Remove(ctx.Item.Id); }
                 ctx.Item.Status = "Error";
                 ctx.Item.Error = ex.Message;

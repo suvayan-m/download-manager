@@ -788,7 +788,7 @@ public sealed partial class MainPage : Page
         if (engine.State.ShowStartDialog)
         {
             // Resolve metadata first so the dialog can show file information.
-            DownloadItem tmp = engine.AddDownload(r.Url, r.Folder, r.FileName, false, r.Connections, r.QueueId, r.Referer);
+            DownloadItem tmp = engine.AddDownload(r.Url, r.Folder, r.FileName, false, r.Connections, r.QueueId, r.Referer, r.Mirrors);
             if (tmp == null)
             {
                 await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
@@ -821,7 +821,7 @@ public sealed partial class MainPage : Page
         }
         else
         {
-            DownloadItem it2 = engine.AddDownload(r.Url, r.Folder, r.FileName, startNow, r.Connections, r.QueueId, r.Referer);
+            DownloadItem it2 = engine.AddDownload(r.Url, r.Folder, r.FileName, startNow, r.Connections, r.QueueId, r.Referer, r.Mirrors);
             if (it2 == null)
             {
                 await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
@@ -1024,6 +1024,20 @@ public sealed partial class MainPage : Page
     }
 
     private async void OnBrowserDetails(object sender, RoutedEventArgs e) => await Dialogs.BrowserDetailsAsync(App.MainWindow);
+    private async void OnBrowserIntegration(object sender, RoutedEventArgs e)
+    {
+        BrowserIntegrationResult r = await Dialogs.BrowserIntegrationAsync(App.MainWindow,
+            engine.State.BrowserIntegrationMode, engine.State.CaptureEdge, engine.State.CaptureChrome,
+            engine.State.CaptureFirefox, engine.State.CaptureIE, engine.State.CustomBrowserPath);
+        if (r == null) return;
+        engine.State.BrowserIntegrationMode = r.Mode;
+        engine.State.CaptureEdge = r.Edge;
+        engine.State.CaptureChrome = r.Chrome;
+        engine.State.CaptureFirefox = r.Firefox;
+        engine.State.CaptureIE = r.IE;
+        engine.State.CustomBrowserPath = r.CustomBrowserPath;
+        engine.Save();
+    }
 
     private async void OnEdgeIntegration(object sender, RoutedEventArgs e) => await Dialogs.EdgeIntegrationAsync(App.MainWindow);
 
@@ -1037,6 +1051,66 @@ public sealed partial class MainPage : Page
     private async void OnDialUp(object sender, RoutedEventArgs e) => await Dialogs.DialUpAsync(App.MainWindow);
 
     private async void OnGrabberSettings(object sender, RoutedEventArgs e) => await Dialogs.GrabberSettingsAsync(App.MainWindow);
+
+    private async void OnRunGrabber(object sender, RoutedEventArgs e)
+    {
+        Dialogs.GrabberResult r = await Dialogs.RunGrabberAsync(App.MainWindow, DefaultDir());
+        if (r == null || !r.Run) return;
+        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string e2 in (r.Extensions ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            exts.Add(e2.Trim().TrimStart('.'));
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var queue = new Queue<(string url, int depth)>();
+        queue.Enqueue((r.StartUrl, 0));
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int pages = 0;
+        using (var http = new System.Net.Http.HttpClient())
+        {
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("LocalIDM/1.0");
+            http.Timeout = TimeSpan.FromSeconds(30);
+            while (queue.Count > 0 && pages < 50)
+            {
+                var (url, depth) = queue.Dequeue();
+                if (!visited.Add(url)) continue;
+                pages++;
+                string html = "";
+                try { html = await http.GetStringAsync(url); } catch { continue; }
+                // collect links
+                foreach (Match m in Regex.Matches(html, @"href\s*=\s*""([^""]+)""", RegexOptions.IgnoreCase))
+                {
+                    string link = m.Groups[1].Value.Trim();
+                    if (string.IsNullOrEmpty(link)) continue;
+                    Uri baseUri;
+                    if (!Uri.TryCreate(url, UriKind.Absolute, out baseUri)) continue;
+                    Uri abs;
+                    if (!Uri.TryCreate(baseUri, link, out abs)) continue;
+                    string absUrl = abs.AbsoluteUri;
+                    // file link?
+                    string ext = Path.GetExtension(abs.AbsolutePath).TrimStart('.');
+                    if (exts.Count == 0 || exts.Contains(ext))
+                    {
+                        if (!found.Contains(absUrl) && !absUrl.EndsWith("/") && ext.Length > 0)
+                        {
+                            found.Add(absUrl);
+                        }
+                    }
+                    // crawl deeper
+                    if (depth < r.Depth && abs.Host == baseUri.Host && (abs.AbsolutePath.EndsWith("/") || abs.AbsolutePath.EndsWith(".html") || abs.AbsolutePath.EndsWith(".htm") || string.IsNullOrEmpty(Path.GetExtension(abs.AbsolutePath))))
+                    {
+                        if (!visited.Contains(absUrl)) queue.Enqueue((absUrl, depth + 1));
+                    }
+                }
+            }
+        }
+        int added = 0;
+        foreach (string u in found)
+        {
+            var it = engine.AddDownload(u, string.IsNullOrEmpty(r.SaveFolder) ? DefaultDir() : r.SaveFolder, "", engine.State.StartDownloadsAutomatically, engine.State.DefaultConnections);
+            if (it != null) added++;
+        }
+        RefreshRows();
+        await ShowMessageAsync("Site grabber finished. Found " + found.Count + " file(s), added " + added + ".");
+    }
     private async void OnFilters(object sender, RoutedEventArgs e) => await Dialogs.FiltersAsync(App.MainWindow);
     private async void OnTemplateName(object sender, RoutedEventArgs e) => await Dialogs.TemplateNameAsync(App.MainWindow);
     private async void OnToolbarCustomisation(object sender, RoutedEventArgs e) => await Dialogs.ToolbarCustomisationAsync(App.MainWindow);

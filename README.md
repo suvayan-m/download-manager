@@ -705,8 +705,8 @@ tabs, dialogs, command line and installer script).
   the content changed. Check URL and resume checks do not read the old parts.
   Help is an in-app dialog, not a `.chm` file and not available from outside
   the app. The startup tip shows at most one tip per day.
-- No Site Grabber, browser integration, tray icon, network drivers or language
-  packs yet.
+- Browser integration is limited to the in-app dialog; native browser extensions,
+  shell context menu, network drivers and language packs are not included.
 - A server without Range support restarts from 0 after pause.
 - Packaged app identity: run through `winapp run` or `dotnet run`. For
   distribution you still need to sign and package an MSIX (`winapp package`).

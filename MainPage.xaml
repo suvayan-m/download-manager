@@ -58,12 +58,14 @@
                     <MenuFlyoutItem Text="File types..." Click="OnFileTypes" />
                     <MenuFlyoutItem Text="Category folders..." Click="OnCategoryFolders" />
                     <MenuFlyoutItem Text="Grabber settings..." Click="OnGrabberSettings" />
+                    <MenuFlyoutItem Text="Run site grabber..." Click="OnRunGrabber" />
                     <MenuFlyoutItem Text="Filters..." Click="OnFilters" />
                     <MenuFlyoutItem Text="Template name..." Click="OnTemplateName" />
                     <MenuFlyoutItem Text="Sounds..." Click="OnSounds" />
                     <MenuFlyoutItem Text="Using special keys..." Click="OnSpecialKeys" />
                     <MenuFlyoutItem Text="Dial-Up..." Click="OnDialUp" />
                     <MenuFlyoutItem Text="Browser details..." Click="OnBrowserDetails" />
+                    <MenuFlyoutItem Text="Browser integration..." Click="OnBrowserIntegration" />
                     <MenuFlyoutItem Text="Integration into Microsoft Edge..." Click="OnEdgeIntegration" />
                     <MenuFlyoutItem Text="Download panel exceptions..." Click="OnDownloadPanelExceptions" />
                     <MenuFlyoutItem Text="Options..." Click="OnOptions">

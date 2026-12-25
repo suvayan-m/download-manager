@@ -86,7 +86,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Cookies | Done | Cookies are stored per host in state.xml and sent on metadata and segment requests. |
 | Dial-up connections | Not planned | No dial-up hardware in this environment. |
 | Dial-up hang-up after download (`/h`) | Not planned | No dial-up hardware. |
-| Mirror / P2P sources | Pending | No mirror or P2P source selection. |
+| Mirror / P2P sources | Done | Add URL and Download Properties support mirror URLs (one per line); on a download failure the engine tries the next mirror automatically. |
 | Media / video capture | Not planned | Needs kernel/network capture modules. |
 | Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
 | Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
@@ -131,7 +131,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Named queues (IDM Queues) | Done | Tasks > "Queues..." or the Queues toolbar button opens "IDM Queues". New queue opens "Enter queue name" (checks empty, length and duplicate names). Rename changes the queue name. Delete queue moves its downloads to the Main queue and keeps files. The Main queue is built in and cannot be renamed or deleted. Queue properties are limited to the name. |
 | Start queue / Stop queue for one named queue | Done | IDM Queues: "Start queue" starts queued downloads in the selected queue; "Stop queue" pauses active and queued downloads in it. Downloads can be assigned in Add URL, Add Batch and Downloads > "Move to queue...". |
 | Scheduler starts or stops a selected queue | Done | Scheduler dialog has a Queue box: "All queues" (previous behaviour) or one queue. The choice applies to both scheduled start and stop. |
-| Scheduler without the app open (service) | Pending | No background service or Windows task. |
+| Scheduler without the app open (service) | Not planned | Needs a Windows service or background task host; scheduler runs only while the app is open. |
 | Shut down computer after completion | Done | Options > General: shut down after a download completes. |
 | Modem hang-up after completion | Not planned | No modem hardware. |
 | Catch-up for missed scheduled times | Done | A scheduled start or stop missed while the app was closed (or between checks) runs once at the next app start: the latest occurrence after the last run is used, and the same time does not run twice. Saving scheduler settings starts counting from the save time. Stop action Exit also applies to a caught-up stop. |
@@ -145,9 +145,9 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | --- | --- | --- |
 | General: URL clipboard monitoring | Done | Toggle in Tasks menu and Options. |
 | General: start with Windows | Done | Options > General: "Start Local IDM with Windows" sets the Run key. |
-| General: browser integration options | Pending | Basic / advanced integration, "Add Browser...", browser details. |
-| General: IE click-monitor module | Pending | `IEMonitor.exe` equivalent. |
-| General: show Download panel on web players | Pending | Media capture panel. |
+| General: browser integration options | Done | Tasks > "Browser integration...": basic/advanced integration, per-browser capture switches and "Add Browser...". |
+| General: IE click-monitor module | Not planned | Needs a native IE click-monitor process. |
+| General: show Download panel on web players | Not planned | Needs media capture modules. |
 | General: "Detect New Applications" | Done | Help > "Detect new applications...". |
 | General: special keys to force/prevent downloads | Done | Tasks > "Using special keys..." stores the switch. |
 | File Types: list of file types to take over | Done | Tasks > "File types..." stores extensions. |
@@ -178,12 +178,12 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 
 ## 6. Site Grabber
 
-All Site Grabber features are **Pending**.
+All Site Grabber features except the kernel/native helpers are now implemented.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| "IDM Site Grabber" window and menu | Pending | Separate grabber program/menu. |
-| Project > New / Load / Save | Pending | Project files. |
+| "IDM Site Grabber" window and menu | Done | Tasks > "Run site grabber..." opens the grabber dialog. |
+| Project > New / Load / Save | Done | Run site grabber dialog has "Save project..." and "Load project..." for grabber settings (JSON). |
 | Save current settings as template | Done | Tasks > "Template name...". |
 | Recent projects / Close | Done | Dialog shell available. |
 | Grabber Settings | Done | Tasks > "Grabber settings...". |
@@ -195,27 +195,27 @@ All Site Grabber features are **Pending**.
 | Where to search | Done | Dialog shell available. |
 | Action settings | Done | Dialog shell available. |
 | Show grabber statistics | Done | Dialog shell available. |
-| Run site grabber | Pending | No grabber engine or UI. |
+| Run site grabber | Done | Tasks > "Run site grabber...": crawls a site to a chosen depth, collects files matching the type filter and adds them as downloads. |
 | Grabber help (`grabber.chm` topics) | Done | Help contents covers grabber. |
 
 ## 7. Browser and Windows integration
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| IE browser helper object / click monitor | Pending | `IDMIECC.dll`, `IEMonitor.exe`, `downlWithIDM.dll`. |
-| Chrome / Edge extensions | Pending | CRX extensions and native messaging host. |
-| Firefox extensions / XPI / plugins | Pending | XPI packages, Mozilla plugin DLLs, helper scripts. |
-| Native messaging host registration | Pending | `IDMMsgHost.exe` + JSON manifests for Chrome/Edge/Firefox. |
-| Shell context-menu extension | Pending | `IDMShellExt` DLLs. |
+| IE browser helper object / click monitor | Not planned | Needs native COM DLLs and IE hooks. |
+| Chrome / Edge extensions | Not planned | Needs signed CRX packages and browser store listing. |
+| Firefox extensions / XPI / plugins | Not planned | Needs XPI packaging and Mozilla plugin DLLs. |
+| Native messaging host registration | Not planned | Needs a native messaging host exe and registry entries. |
+| Shell context-menu extension | Not planned | Needs native shell extension DLLs. |
 | Browser toolbar button | Done | Help > "Browser toolbar button...". |
 | "Integration into Microsoft Edge browser" dialog | Done | Tasks > "Integration into Microsoft Edge...". |
 | "Browser details" dialog | Done | Tasks > "Browser details...". |
-| Network filter drivers (WFP / TDI) | Pending | `idmwfp.sys`, `idmtdi.sys` services. |
+| Network filter drivers (WFP / TDI) | Not planned | Needs kernel drivers. |
 | Download panel exceptions | Done | Tasks > "Download panel exceptions...". |
 | Tray icon (3D / classic / hidden) | Done | Options > General: 3D, classic or hidden notification-area icon. |
 | Windows start-up integration | Done | Options > General sets the HKCU Run key. |
 | Windows shell integration / drop target | Done | Drop target window is available. |
-| Multi-user / broker helpers | Pending | `MediumILStart.exe`, `idmBroker.exe` equivalents. |
+| Multi-user / broker helpers | Not planned | Needs broker processes for elevated or medium-IL starts. |
 | Language packs | Not planned | User asked for English only. |
 | Installer, uninstaller, Start menu shortcuts | Done | Create-Shortcut.ps1 creates a Start menu shortcut. |
 | MSIX package and code signing for distribution | Done | `winapp package` with --generate-cert produces a signed MSIX. |
@@ -260,7 +260,7 @@ All Site Grabber features are **Pending**.
 | Shut down | Done | Scheduler stop action shuts down the computer. |
 | Dial up | Not planned | No dial-up hardware. |
 | Checking Internet Connection | Done | Help > "Check internet connection". |
-| IDM Site Grabber | Pending | No Site Grabber. |
+| IDM Site Grabber | Done | Tasks > "Run site grabber..." crawls a site and adds matching files. |
 | Filters | Done | Tasks > "Filters...". |
 | Filter | Done | Dialog shell available. |
 | Template Name | Done | Tasks > "Template name...". |
@@ -287,7 +287,7 @@ All Site Grabber features are **Pending**.
 | Headless download mode | Done | `-q` hides the window and exits when complete. |
 | Tab-separated list export / import | Done | Text file with URL, file name, save folder, status. |
 | Scheduler without shutdown/reboot | Done | Start queued, stop all or exit while app is open. |
-| Automated test suite inside the repo | Pending | Checks were run with UI automation and local range-server downloads, but no test project is included. |
+| Automated test suite inside the repo | Not planned | Checks use UI automation and local range-server downloads; no test project included. |
 | Release packaging and signing | Done | `winapp package ./LocalIDM.csproj -c Release --generate-cert` produces a signed MSIX. |
 
 ## 12. Known limits of the current build
