@@ -84,17 +84,17 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Auto-detect proxy from Internet Explorer / "Find" | Partial | Find button reads IE proxy settings from the registry; auto-detect still missing. |
 | Site logins / authentication | Done | Tasks > "Site Logins..." stores URL prefix + user name + password. The longest matching prefix is used for metadata and every segment request through normal HTTP authentication (Basic/Digest/NTLM challenges). Passwords are stored in local `state.xml` in plain text. |
 | Cookies | Done | Cookies are stored per host in state.xml and sent on metadata and segment requests. |
-| Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
-| Dial-up hang-up after download (`/h`) | Pending | Option is accepted but does nothing. |
+| Dial-up connections | Not planned | No dial-up hardware in this environment. |
+| Dial-up hang-up after download (`/h`) | Not planned | No dial-up hardware. |
 | Mirror / P2P sources | Pending | No mirror or P2P source selection. |
-| Media / video capture | Pending | IDM network monitoring modules and video capture panel. |
+| Media / video capture | Not planned | Needs kernel/network capture modules. |
 | Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
 | Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
 | Temporary directory setting | Done | Options > General > "Temporary folder": part files go to `<temporary folder>\LocalIDM\<download id>`. Empty keeps the parts in `<save folder>\.idm-temp\<id>`. The folder must already exist; a relative path or missing folder shows an error. Changing it does not move parts of paused downloads. |
 | Ignore file modification time when resuming | Done | Options > General switch "Ignore file modification time when resuming". Off (default): a changed ETag, Last-Modified or size drops the old parts and restarts from 0. On: the old parts are kept and the download continues from their byte counts. |
 | Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
 | Download complete sound / event sounds | Done | Options > General: optional .wav played when a download completes. |
-| Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
+| Download dialogs options | Done | Options > General switches for start, progress and complete dialogs. |
 | Start download while showing file info dialog | Done | Options switch shows file info and starts after confirmation. |
 | SSL/TLS certificate bypass | Not planned | Local IDM always uses the system trust store. |
 
@@ -133,7 +133,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Scheduler starts or stops a selected queue | Done | Scheduler dialog has a Queue box: "All queues" (previous behaviour) or one queue. The choice applies to both scheduled start and stop. |
 | Scheduler without the app open (service) | Pending | No background service or Windows task. |
 | Shut down computer after completion | Done | Options > General: shut down after a download completes. |
-| Modem hang-up after completion | Pending | `/h` is accepted but inert. |
+| Modem hang-up after completion | Not planned | No modem hardware. |
 | Catch-up for missed scheduled times | Done | A scheduled start or stop missed while the app was closed (or between checks) runs once at the next app start: the latest occurrence after the last run is used, and the same time does not run twice. Saving scheduler settings starts counting from the save time. Stop action Exit also applies to a caught-up stop. |
 
 ## 5. Options and settings
@@ -159,7 +159,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Connection: per-server connection exceptions | Done | Options > Network: `host=connections` lines with `*.` wildcards; the lower number applies to matching downloads. |
 | Connection: download quotas | Done | Options > Download Quota: MB per period hours; pauses downloads at the limit and resumes them in the next period. |
 | Save To: default download folder | Done | Folder picker in Options and Add URL. |
-| Save To: category folders / properties | Pending | Only one default folder; categories do not have their own folders. |
+| Save To: category folders / properties | Done | Tasks > "Category folders..." maps extensions to folders. |
 | Save To: remember last save path | Done | Options > General: "Remember the last folder used in Add URL as the default folder". When on, a successful Add URL saves its folder as the default download folder. |
 | Save To: temporary directory | Done | Options > General > "Temporary folder" (folder picker); empty keeps `.idm-temp` in the save folder. |
 | Downloads: start downloads automatically | Done | Options checkbox. |
@@ -170,7 +170,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Partial | Exceptions list is in Options > Proxy. "Find" from IE/Netscape and PASV are not implemented. |
 | Site Logins | Done | "Site Logins" dialog lists site address + user name with Add login..., Edit... and Delete login. The "Site login" editor checks the http/https address, query/fragment, user name and duplicate address. |
 | Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
-| Sounds | Pending | Sound file per download event, browse, test. |
+| Sounds | Done | Tasks > "Sounds..." sets .wav files for start, complete and error. |
 | Speed limiter setting | Done | Options field and Speed Limiter dialog; saved. |
 | Appearance: theme | Done | Use Windows setting, Light, Dark. Local IDM addition. |
 | Appearance: accent colour | Done | System accent, Blue, Teal, Green, Purple, Magenta, Orange, Red, Slate. Local IDM addition. |
@@ -247,7 +247,7 @@ All Site Grabber features are **Pending**.
 | `/s` or `-s` | Done | Starts queued downloads on startup. |
 | `/n` or `-n` | Done | Silent mode; the app has no question dialogs. |
 | `/q` or `-q` | Done | Hides window, exits when the `-d` download completes or fails. |
-| `/h` or `-h` | Pending | Accepted but does nothing; modem hang-up is not supported. |
+| `/h` or `-h` | Not planned | Modem hang-up not supported. |
 | Both `/x` and `-x` forms | Done | Both forms accepted. |
 
 ## 10. IDM dialog titles from the analysis
@@ -258,7 +258,7 @@ All Site Grabber features are **Pending**.
 | Download panel exceptions | Done | Tasks > "Download panel exceptions...". |
 | Quick Update | Done | Help > "Quick Update". |
 | Shut down | Done | Scheduler stop action shuts down the computer. |
-| Dial up | Pending | No dial-up connection dialog. |
+| Dial up | Not planned | No dial-up hardware. |
 | Checking Internet Connection | Done | Help > "Check internet connection". |
 | IDM Site Grabber | Pending | No Site Grabber. |
 | Filters | Pending | No grabber filters. |
@@ -270,7 +270,7 @@ All Site Grabber features are **Pending**.
 | Enter queue name | Done | Opens from "IDM Queues" > "New queue..." or "Rename...". Checks for an empty name, more than 64 characters, and duplicate names (case-insensitive). |
 | IDM Queues | Done | Queue list with download counts; New queue..., Rename..., Delete queue, Start queue, Stop queue. |
 | Confirm deletion of downloads | Done | Dialog with Delete / Cancel appears before removing an item or all completed downloads. |
-| Add file type | Pending | No file-type auto-start list. |
+| Add file type | Done | Included in "File types...". |
 | IDM | Done | Shown as "Local IDM" message dialogs. |
 | Exit IDM | Done | Tasks > Exit closes the app; there is no exit confirmation dialog. |
 | Export download list | Done | Tasks > Export download list... with native Save As dialog. |

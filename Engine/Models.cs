@@ -94,6 +94,18 @@ namespace LocalIDM
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
         public string ConnectionType = "LAN";    // connection type (Dial-up/DSL/Cable/LAN)
+
+        // Sound files for download events (empty = off).
+        public string SoundOnStart = "";
+        public string SoundOnError = "";
+
+        // Save folders per file category (empty = use the default folder).
+        public string FolderMusic = "";
+        public string FolderVideo = "";
+        public string FolderDocuments = "";
+        public string FolderPrograms = "";
+        public string FolderCompressed = "";
+        public string FolderOther = "";
         public bool ShowStartDialog = true;      // show the file info dialog when adding a download
         public bool ShowProgressDialog = true;   // open the details window for new downloads
         public string CompleteSoundFile = "";    // sound played when a download completes

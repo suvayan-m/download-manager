@@ -992,6 +992,29 @@ public sealed partial class MainPage : Page
         engine.Save();
     }
 
+    private async void OnCategoryFolders(object sender, RoutedEventArgs e)
+    {
+        Dialogs.CategoryFoldersResult r = await Dialogs.CategoryFoldersAsync(App.MainWindow, engine.State);
+        if (r == null) return;
+        engine.State.FolderMusic = r.Music;
+        engine.State.FolderVideo = r.Video;
+        engine.State.FolderDocuments = r.Documents;
+        engine.State.FolderPrograms = r.Programs;
+        engine.State.FolderCompressed = r.Compressed;
+        engine.State.FolderOther = r.Other;
+        engine.Save();
+    }
+
+    private async void OnSounds(object sender, RoutedEventArgs e)
+    {
+        Dialogs.SoundsResult r = await Dialogs.SoundsAsync(App.MainWindow, engine.State.SoundOnStart, engine.State.CompleteSoundFile, engine.State.SoundOnError);
+        if (r == null) return;
+        engine.State.SoundOnStart = r.Start;
+        engine.State.CompleteSoundFile = r.Complete;
+        engine.State.SoundOnError = r.Error;
+        engine.Save();
+    }
+
     private async void OnSpecialKeys(object sender, RoutedEventArgs e)
     {
         bool? r = await Dialogs.SpecialKeysAsync(App.MainWindow, engine.State.UseSpecialKeys);

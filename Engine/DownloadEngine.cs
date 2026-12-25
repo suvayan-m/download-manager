@@ -152,6 +152,14 @@ namespace LocalIDM
                     copy.ShowStartDialog = State.ShowStartDialog;
                     copy.ShowProgressDialog = State.ShowProgressDialog;
                     copy.ConnectionType = State.ConnectionType ?? "LAN";
+                    copy.SoundOnStart = State.SoundOnStart ?? "";
+                    copy.SoundOnError = State.SoundOnError ?? "";
+                    copy.FolderMusic = State.FolderMusic ?? "";
+                    copy.FolderVideo = State.FolderVideo ?? "";
+                    copy.FolderDocuments = State.FolderDocuments ?? "";
+                    copy.FolderPrograms = State.FolderPrograms ?? "";
+                    copy.FolderCompressed = State.FolderCompressed ?? "";
+                    copy.FolderOther = State.FolderOther ?? "";
                     copy.FileTypes = State.FileTypes ?? "";
                     copy.FileTypeSites = State.FileTypeSites ?? "";
                     copy.FileTypeAddresses = State.FileTypeAddresses ?? "";
@@ -299,6 +307,33 @@ namespace LocalIDM
             return Path.Combine(Path.Combine(item.SaveDir, ".idm-temp"), item.Id);
         }
 
+        private static string CategoryFolderFor(AppState state, string fileName, string saveDir, string defaultDir)
+        {
+            if (state == null) return "";
+            string ext = Path.GetExtension(fileName ?? "").TrimStart('.').ToLowerInvariant();
+            if (string.IsNullOrEmpty(ext)) return "";
+            string folder = "";
+            HashSet<string> music = new HashSet<string> { "mp3", "wav", "flac", "aac", "ogg", "m4a", "wma" };
+            HashSet<string> video = new HashSet<string> { "mp4", "avi", "mkv", "mov", "wmv", "flv", "webm" };
+            HashSet<string> docs = new HashSet<string> { "pdf", "doc", "docx", "txt", "rtf", "xls", "xlsx", "ppt", "pptx" };
+            HashSet<string> progs = new HashSet<string> { "exe", "msi", "dll", "bat", "cmd" };
+            HashSet<string> comp = new HashSet<string> { "zip", "rar", "7z", "tar", "gz", "bz2" };
+            if (music.Contains(ext)) folder = state.FolderMusic;
+            else if (video.Contains(ext)) folder = state.FolderVideo;
+            else if (docs.Contains(ext)) folder = state.FolderDocuments;
+            else if (progs.Contains(ext)) folder = state.FolderPrograms;
+            else if (comp.Contains(ext)) folder = state.FolderCompressed;
+            else folder = state.FolderOther;
+            folder = (folder ?? "").Trim();
+            if (folder.Length == 0) return "";
+            // Only override when the caller used the default folder.
+            bool isDefault = string.IsNullOrEmpty(saveDir) ||
+                string.Equals(saveDir, defaultDir, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(saveDir, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), StringComparison.OrdinalIgnoreCase);
+            if (!isDefault) return "";
+            return folder;
+        }
+
         public static string FormatSize(long bytes)
         {
             if (bytes < 0) return "?";
@@ -413,6 +448,11 @@ namespace LocalIDM
             if (string.IsNullOrEmpty(saveDir))
                 saveDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
+            // Save to category folders: pick a folder by file extension when the caller
+            // used the default folder.
+            string categoryFolder = CategoryFolderFor(State, fileName, saveDir, State.DefaultSaveDir);
+            if (!string.IsNullOrEmpty(categoryFolder)) saveDir = categoryFolder;
+
             DownloadItem item = new DownloadItem();
             item.Id = Guid.NewGuid().ToString("N");
             item.Url = url;
@@ -483,6 +523,7 @@ namespace LocalIDM
                 t.Start();
             }
             Save();
+            try { PlaySound(State.SoundOnStart); } catch { }
         }
 
         public void PauseItem(DownloadItem item)
@@ -718,6 +759,7 @@ namespace LocalIDM
                     item.Status = "Error";
                     item.Error = ctx.ErrorMessage ?? "Download failed";
                     Save();
+                    try { PlaySound(State.SoundOnError); } catch { }
                     return;
                 }
                 if (ctx.Stop || quotaHit) { FinishPaused(ctx, quotaHit); return; }
@@ -766,6 +808,7 @@ namespace LocalIDM
                 ctx.Item.Status = "Error";
                 ctx.Item.Error = ex.Message;
                 Save();
+                try { PlaySound(State.SoundOnError); } catch { }
             }
         }
 
@@ -786,6 +829,17 @@ namespace LocalIDM
         public void ClearQuotaHit() { quotaHit = false; }
 
         // Run the user's post-download program with the finished file path as the argument.
+        private void PlaySound(string file)
+        {
+            file = (file ?? "").Trim();
+            if (file.Length == 0 || !File.Exists(file)) return;
+            try
+            {
+                Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"(New-Object Media.SoundPlayer '" + file.Replace("'", "''") + "').PlaySync()\"") { UseShellExecute = false, CreateNoWindow = true });
+            }
+            catch { }
+        }
+
         private void RunPostDownloadProgram(DownloadItem item)
         {
             string program;

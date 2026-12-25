@@ -56,6 +56,8 @@
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
                     <MenuFlyoutItem Text="File types..." Click="OnFileTypes" />
+                    <MenuFlyoutItem Text="Category folders..." Click="OnCategoryFolders" />
+                    <MenuFlyoutItem Text="Sounds..." Click="OnSounds" />
                     <MenuFlyoutItem Text="Using special keys..." Click="OnSpecialKeys" />
                     <MenuFlyoutItem Text="Browser details..." Click="OnBrowserDetails" />
                     <MenuFlyoutItem Text="Integration into Microsoft Edge..." Click="OnEdgeIntegration" />

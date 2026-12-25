@@ -600,6 +600,80 @@ public static partial class Dialogs
         await d.ShowAsync();
     }
 
+    public sealed class CategoryFoldersResult
+    {
+        public string Music, Video, Documents, Programs, Compressed, Other;
+    }
+
+    public static async Task<CategoryFoldersResult> CategoryFoldersAsync(Window owner, AppState state)
+    {
+        TextBox mk(string text) => new TextBox { Text = text ?? "", PlaceholderText = "Folder path" };
+        TextBox tbMusic = mk(state.FolderMusic);
+        TextBox tbVideo = mk(state.FolderVideo);
+        TextBox tbDocs = mk(state.FolderDocuments);
+        TextBox tbProg = mk(state.FolderPrograms);
+        TextBox tbComp = mk(state.FolderCompressed);
+        TextBox tbOther = mk(state.FolderOther);
+        StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 460 };
+        panel.Children.Add(Row("Music:", FolderRow(owner, tbMusic)));
+        panel.Children.Add(Row("Video:", FolderRow(owner, tbVideo)));
+        panel.Children.Add(Row("Documents:", FolderRow(owner, tbDocs)));
+        panel.Children.Add(Row("Programs:", FolderRow(owner, tbProg)));
+        panel.Children.Add(Row("Compressed:", FolderRow(owner, tbComp)));
+        panel.Children.Add(Row("Other:", FolderRow(owner, tbOther)));
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Empty folders use the default download folder. Files are sorted by extension.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        ContentDialog d = MakeDialog(owner, "Save to category folders", "Save");
+        d.Content = panel;
+        CategoryFoldersResult res = null;
+        d.PrimaryButtonClick += (s, args) =>
+        {
+            res = new CategoryFoldersResult
+            {
+                Music = (tbMusic.Text ?? "").Trim(),
+                Video = (tbVideo.Text ?? "").Trim(),
+                Documents = (tbDocs.Text ?? "").Trim(),
+                Programs = (tbProg.Text ?? "").Trim(),
+                Compressed = (tbComp.Text ?? "").Trim(),
+                Other = (tbOther.Text ?? "").Trim(),
+            };
+        };
+        ContentDialogResult r = await d.ShowAsync();
+        return r == ContentDialogResult.Primary ? res : null;
+    }
+
+    public sealed class SoundsResult { public string Start, Complete, Error; }
+
+    public static async Task<SoundsResult> SoundsAsync(Window owner, string start, string complete, string error)
+    {
+        TextBox tbStart = new TextBox { Text = start ?? "", PlaceholderText = "Optional .wav for download start" };
+        TextBox tbComplete = new TextBox { Text = complete ?? "", PlaceholderText = "Optional .wav for download complete" };
+        TextBox tbError = new TextBox { Text = error ?? "", PlaceholderText = "Optional .wav for download error" };
+        StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 460 };
+        panel.Children.Add(Row("Download starts:", FileRow(owner, tbStart)));
+        panel.Children.Add(Row("Download completes:", FileRow(owner, tbComplete)));
+        panel.Children.Add(Row("Download errors:", FileRow(owner, tbError)));
+        ContentDialog d = MakeDialog(owner, "Sounds", "Save");
+        d.Content = panel;
+        SoundsResult res = null;
+        d.PrimaryButtonClick += (s, args) =>
+        {
+            res = new SoundsResult
+            {
+                Start = (tbStart.Text ?? "").Trim(),
+                Complete = (tbComplete.Text ?? "").Trim(),
+                Error = (tbError.Text ?? "").Trim(),
+            };
+        };
+        ContentDialogResult r = await d.ShowAsync();
+        return r == ContentDialogResult.Primary ? res : null;
+    }
+
     public static async Task AboutAsync(Window owner)
     {
         StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 400 };
