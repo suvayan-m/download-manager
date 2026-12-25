@@ -6,6 +6,17 @@ using System.Xml.Serialization;
 namespace LocalIDM
 {
     [Serializable]
+    public class CookieEntry
+    {
+        public string Host = "";       // host name, e.g. example.com
+        public string Name = "";
+        public string Value = "";
+        public string Path = "/";
+        public long ExpiresTicks = 0;   // 0 = session cookie
+        public bool Secure = false;
+    }
+
+    [Serializable]
     public class DownloadQueue
     {
         public string Id;
@@ -82,6 +93,11 @@ namespace LocalIDM
         public string TempDir = "";                 // empty = .idm-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
+        public string CompleteSoundFile = "";    // sound played when a download completes
+        public bool StartWithWindows = false;   // start Local IDM with Windows
+        public string TrayIconStyle = "3d";     // 3d, classic, hidden
+        public bool DropTargetEnabled = false;  // show the floating drop target window
+        public List<CookieEntry> Cookies = new List<CookieEntry>();
         public bool IgnoreFileModification = false;   // keep parts when the server file changed
         public bool ShowTipOfDay = false;             // show the Tip of the Day at app start
         public int TipIndex = 0;                      // next tip to show

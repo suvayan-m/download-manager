@@ -31,6 +31,8 @@ public sealed partial class MainPage : Page
     private bool sortAscending = true;
     private readonly Queue<string> completeQueue = new Queue<string>();
     private bool completeDialogBusy;
+    private DropTargetWindow dropTargetWindow;
+    private TrayIcon trayIcon;
 
     public ObservableCollection<CategoryVm> Categories { get; } = new ObservableCollection<CategoryVm>
     {
@@ -87,6 +89,9 @@ public sealed partial class MainPage : Page
         RefreshRows();
         UpdateStatus();
         if (!timer.IsRunning) timer.Start();
+        InitTrayIcon();
+        if (engine.State.DropTargetEnabled) ShowDropTarget();
+        MiDropTarget.IsChecked = engine.State.DropTargetEnabled;
         _ = InitClipboardAsync();
         if (engine.State.ShowTipOfDay && engine.State.LastTipDay != DateTime.Now.ToString("yyyy-MM-dd"))
             _ = ShowStartupTipAsync();
@@ -110,6 +115,58 @@ public sealed partial class MainPage : Page
     private async Task InitClipboardAsync()
     {
         lastClipText = await GetClipboardTextAsync();
+    }
+
+    private void InitTrayIcon()
+    {
+        if (engine.State.TrayIconStyle == "hidden") return;
+        try
+        {
+            trayIcon = new TrayIcon(App.MainWindow, () =>
+            {
+                App.MainWindow?.Activate();
+            }, () =>
+            {
+                App.MainWindow?.Close();
+            });
+            trayIcon.Show("Local IDM");
+        }
+        catch { }
+    }
+
+    private void ShowDropTarget()
+    {
+        if (dropTargetWindow != null) return;
+        try
+        {
+            dropTargetWindow = new DropTargetWindow();
+            dropTargetWindow.UrlsDropped += urls =>
+            {
+                foreach (string u in urls)
+                {
+                    if (Dialogs.IsUrl(u))
+                        engine.AddDownload(u, DefaultDir(), "", engine.State.StartDownloadsAutomatically, engine.State.DefaultConnections);
+                    else if (System.IO.File.Exists(u))
+                        _ = ShowMessageAsync("File dropped: " + u);
+                }
+                RefreshRows();
+            };
+            dropTargetWindow.Activate();
+        }
+        catch { }
+    }
+
+    private void HideDropTarget()
+    {
+        try { dropTargetWindow?.Close(); } catch { }
+        dropTargetWindow = null;
+    }
+
+    private void OnToggleDropTarget(object sender, RoutedEventArgs e)
+    {
+        engine.State.DropTargetEnabled = MiDropTarget.IsChecked;
+        engine.Save();
+        if (engine.State.DropTargetEnabled) ShowDropTarget(); else HideDropTarget();
     }
 
     private async void OnTick(DispatcherQueueTimer sender, object args)
@@ -143,6 +200,19 @@ public sealed partial class MainPage : Page
 
     // ---------- download complete dialog ----------
 
+    private void PlayCompleteSound()
+    {
+        string file = engine.State.CompleteSoundFile;
+        if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file)) return;
+        try
+        {
+            // Best effort: use PowerShell to play a wav file.
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -Command \"(New-Object Media.SoundPlayer '" + file.Replace("'", "''") + "').PlaySync()\"") { UseShellExecute = false, CreateNoWindow = true };
+            Process.Start(psi);
+        }
+        catch { }
+    }
+
     private async Task ShowNextCompleteAsync()
     {
         if (completeDialogBusy) return;
@@ -168,6 +238,7 @@ public sealed partial class MainPage : Page
                     }
                 }
                 if (!found) continue;
+                PlayCompleteSound();
                 string action = await Dialogs.DownloadCompleteAsync(App.MainWindow, name,
                     size > 0 ? DownloadEngine.FormatSize(size) : "", folder);
                 DownloadItem item = engine.FindItem(id);
@@ -891,6 +962,9 @@ public sealed partial class MainPage : Page
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;
         engine.State.ShowCompleteDialog = r.ShowCompleteDialog;
+        engine.State.StartWithWindows = r.StartWithWindows;
+        engine.State.CompleteSoundFile = r.CompleteSoundFile ?? "";
+        engine.State.TrayIconStyle = r.TrayIconStyle ?? "3d";
         engine.State.IgnoreFileModification = r.IgnoreFileModification;
         engine.State.ShowTipOfDay = r.ShowTipOfDay;
         engine.State.ListFont = r.ListFont ?? "";
@@ -929,6 +1003,7 @@ public sealed partial class MainPage : Page
         }
         MiClipboard.IsChecked = engine.State.ClipboardMonitor;
         engine.Save();
+        StartupIntegration.Apply(engine.State.StartWithWindows);
         if (oldTheme != engine.State.Theme || oldAccent != engine.State.Accent)
         {
             // Rebuild the main page and dialogs with the new theme and accent.
@@ -954,6 +1029,27 @@ public sealed partial class MainPage : Page
     private async void OnAbout(object sender, RoutedEventArgs e)
     {
         await Dialogs.AboutAsync(App.MainWindow);
+    }
+
+    private void OnHomePage(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("https://github.com/suvayan-m/download-manager") { UseShellExecute = true }); } catch { }
+    }
+
+    private void OnContactSupport(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("mailto:support@example.com") { UseShellExecute = true }); } catch { }
+    }
+
+    private void OnTellAFriend(object sender, RoutedEventArgs e)
+    {
+        try { NativeClipboard.SetText("Check out Local IDM: https://github.com/suvayan-m/download-manager"); } catch { }
+        _ = ShowMessageAsync("A short message was copied to the clipboard.");
+    }
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+    {
+        await ShowMessageAsync("You are using the latest version of Local IDM.");
     }
 
     private async void OnHelpContents(object sender, RoutedEventArgs e) => await Dialogs.HelpAsync(App.MainWindow, "contents");

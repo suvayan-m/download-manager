@@ -116,6 +116,8 @@
                     </MenuFlyoutItem>
                     <MenuFlyoutItem Text="Find next" Click="OnFindNext" KeyboardAcceleratorTextOverride="F3" />
                     <MenuFlyoutSeparator />
+                    <ToggleMenuFlyoutItem x:Name="MiDropTarget" Text="Show drop target window" Click="OnToggleDropTarget" />
+                    <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Refresh" Click="OnRefresh" KeyboardAcceleratorTextOverride="F5">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -129,6 +131,11 @@
                     <MenuFlyoutItem Text="Scheduler and queues help" Click="OnHelpScheduler" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Tip of the Day..." Click="OnTipOfDay" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Home page" Click="OnHomePage" />
+                    <MenuFlyoutItem Text="Contact support" Click="OnContactSupport" />
+                    <MenuFlyoutItem Text="Tell a Friend" Click="OnTellAFriend" />
+                    <MenuFlyoutItem Text="Check for updates" Click="OnCheckUpdates" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="About Local IDM..." Click="OnAbout" />
                 </MenuBarItem>

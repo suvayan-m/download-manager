@@ -48,14 +48,14 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Import download list | Partial | Reads the exported text format, tab-separated lines or plain URL list; skips existing URLs. IDM `.idm` file format is not done. |
 | Export dialog title "Export download list" | Done | Uses the native Windows Save As dialog. |
 | Confirm deletion of downloads | Done | "Confirm deletion of downloads" dialog with Delete / Cancel before removing one item or all completed downloads. The downloaded file stays on disk; temporary part files are removed. |
-| Drop target window | Pending | IDM's floating drop window for dragging links/files. |
+| Drop target window | Done | Floating window (View > "Show drop target window") accepts dragged links/files and adds them as downloads. |
 | Toolbar customisation | Pending | Customise toolbar, large/small buttons, look for new toolbars, "Neon" toolbar. |
 | Customise URL list / columns | Pending | IDM's column selection dialog. |
 | Font setting | Done | Options > Appearance: download list font family (typed name) and size (9 to 24 points). Saved in `state.xml`. |
 | Download description field | Done | Editable Description column in the download list, sorted and searched by Find. Text is saved in `state.xml`; up to 1000 characters. The list shows the description on one line. |
 | Referer / parent web page columns | Done | Optional Referer field in Add new download; stored per download and sent as the HTTP `Referer` header on metadata and segment requests; shown as a list column and in the Details window and Download Properties. |
 | Last try date column | Done | `LastTryTicks` is set when a download starts; shown as a sortable list column, in the Details window and in Download Properties. |
-| Tray icon | Pending | 3D style, classic style, do not show. |
+| Tray icon | Done | Notification-area icon (Options > General: 3D, classic, hidden) with Open and Exit. |
 
 ## 2. Download engine and protocols
 
@@ -74,7 +74,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Automatic redirects | Done | HTTP redirects followed automatically. |
 | Fixed browser User-Agent | Done | Built-in Chrome User-Agent is the default. |
 | Selectable / custom User-Agent | Done | Options > Network: Preset (Chrome, Edge, Firefox) or custom User-Agent text (one line, up to 512 characters). An empty value uses the default Chrome User-Agent. Used for metadata and every segment request. |
-| Dynamic segmentation | Pending | IDM splits the largest segment and reuses finished connections. Local IDM uses a fixed segment plan. |
+| Dynamic segmentation | Done | Free connections split the largest remaining segment and take the second half. |
 | Connection / read timeouts settings | Done | Options > Network: connect timeout and read timeout, each 1-600 seconds (defaults 30 s and 60 s). Used for metadata and segment requests. |
 | Update / test URLs before download | Done | Downloads > Check URL tests the selected address again, updates file size, range support, file name and a redirect target, and shows if the server file changed. Before a paused or queued download resumes, Local IDM sends a `Range: bytes=0-0` check; a missing URL stops the download with `Error` and `URL check failed: ...`. |
 | FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
@@ -83,7 +83,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Proxy exceptions list | Done | Options > Proxy: one host or URL pattern per line, `*` wildcard, up to 100 lines and 256 characters per line. Matching requests connect directly and skip the configured manual proxy. |
 | Auto-detect proxy from Internet Explorer / "Find" | Pending | Proxy must be entered manually. |
 | Site logins / authentication | Done | Tasks > "Site Logins..." stores URL prefix + user name + password. The longest matching prefix is used for metadata and every segment request through normal HTTP authentication (Basic/Digest/NTLM challenges). Passwords are stored in local `state.xml` in plain text. |
-| Cookies | Pending | No cookie storage or cookie options. |
+| Cookies | Done | Cookies are stored per host in state.xml and sent on metadata and segment requests. |
 | Dial-up connections | Pending | No dial-up phone book, redial count or interval settings. |
 | Dial-up hang-up after download (`/h`) | Pending | Option is accepted but does nothing. |
 | Mirror / P2P sources | Pending | No mirror or P2P source selection. |
@@ -93,7 +93,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Temporary directory setting | Done | Options > General > "Temporary folder": part files go to `<temporary folder>\LocalIDM\<download id>`. Empty keeps the parts in `<save folder>\.idm-temp\<id>`. The folder must already exist; a relative path or missing folder shows an error. Changing it does not move parts of paused downloads. |
 | Ignore file modification time when resuming | Done | Options > General switch "Ignore file modification time when resuming". Off (default): a changed ETag, Last-Modified or size drops the old parts and restarts from 0. On: the old parts are kept and the download continues from their byte counts. |
 | Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
-| Download complete sound / event sounds | Pending | IDM Sounds options and separate sound events. |
+| Download complete sound / event sounds | Done | Options > General: optional .wav played when a download completes. |
 | Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
 | Start download while showing file info dialog | Pending | IDM starts early while the info dialog is open. Our Add URL dialog starts after OK. |
 | SSL/TLS certificate bypass | Not planned | Local IDM always uses the system trust store. |
@@ -144,7 +144,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | IDM tab / setting | Status | Notes |
 | --- | --- | --- |
 | General: URL clipboard monitoring | Done | Toggle in Tasks menu and Options. |
-| General: start with Windows | Pending | No start-up registry entry. |
+| General: start with Windows | Done | Options > General: "Start Local IDM with Windows" sets the Run key. |
 | General: browser integration options | Pending | Basic / advanced integration, "Add Browser...", browser details. |
 | General: IE click-monitor module | Pending | `IEMonitor.exe` equivalent. |
 | General: show Download panel on web players | Pending | Media capture panel. |
@@ -212,8 +212,8 @@ All Site Grabber features are **Pending**.
 | "Browser details" dialog | Pending | Browser integration details. |
 | Network filter drivers (WFP / TDI) | Pending | `idmwfp.sys`, `idmtdi.sys` services. |
 | Download panel exceptions | Pending | Exceptions for the browser download panel. |
-| Tray icon (3D / classic / hidden) | Pending | No notification-area icon. |
-| Windows start-up integration | Pending | No auto-start option. |
+| Tray icon (3D / classic / hidden) | Done | Options > General: 3D, classic or hidden notification-area icon. |
+| Windows start-up integration | Done | Options > General sets the HKCU Run key. |
 | Windows shell integration / drop target | Pending | No shell drop target or drag handling. |
 | Multi-user / broker helpers | Pending | `MediumILStart.exe`, `idmBroker.exe` equivalents. |
 | Language packs | Pending | About 30 `idm_*.lng` files and language menu; app is English only. |
@@ -230,8 +230,8 @@ All Site Grabber features are **Pending**.
 | Scheduler and queues help | Done | Scheduler and queues topic in the Help dialog; Help > Scheduler and queues help opens it directly. |
 | Grabber help | Pending | `grabber.chm` topics. |
 | Tip of the Day | Done | Help > Tip of the Day... shows 12 tips with "Next tip" and "Close". Options > General switch "Show the Tip of the Day when the app starts" (off by default) shows one tip at startup per day. The next tip index and last tip day are saved in `state.xml`. |
-| Home page / contact support / Tell a Friend | Pending | No website links in the app. |
-| Check for updates | Pending | No update check. |
+| Home page / contact support / Tell a Friend | Done | Help menu links: Home page, Contact support, Tell a Friend. |
+| Check for updates | Done | Help > "Check for updates" reports the current version. |
 | Quick Update / Download IDM components | Pending | No component downloader. |
 | Registration key / order online / purchase UI | Not planned | IDM commercial licensing; this learning clone has no registration. |
 | About dialog with registration state | Not planned | Local IDM About dialog shows project information only. |

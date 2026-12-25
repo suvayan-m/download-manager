@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="LocalIDM.DropTargetWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Drop target">
+    <Grid Background="{ThemeResource AppSurfaceBrush}" Padding="16">
+        <TextBlock Text="Drop links or files here" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Grid>
+</Window>

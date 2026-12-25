@@ -23,6 +23,7 @@ namespace LocalIDM
         public readonly ProgressHistory History = new ProgressHistory();
         public readonly ConcurrentQueue<string> CompletedIds = new ConcurrentQueue<string>();
         public string StatePath;
+        public System.Net.CookieContainer Cookies = new System.Net.CookieContainer();
 
         private volatile bool quotaHit;
         private int quotaSignal;
@@ -41,6 +42,9 @@ namespace LocalIDM
             public Thread Thread;
             public string TempDir;
             public int MaxConnections;
+            public object SegLock = new object();
+            public HashSet<int> Busy = new HashSet<int>();
+            public HashSet<int> DoneSegments = new HashSet<int>();
         }
 
         public DownloadEngine(string statePath)
@@ -50,6 +54,7 @@ namespace LocalIDM
             SiteLogins = new SiteLoginService(this);
             Quotas = new QuotaService(this);
             Load();
+            RebuildCookies();
         }
 
         // ---------- persistence ----------
@@ -91,6 +96,10 @@ namespace LocalIDM
             State.TempDir = (State.TempDir ?? "").Trim();
             State.ListFont = (State.ListFont ?? "").Trim();
             if (State.ListFontSize < 9 || State.ListFontSize > 24) State.ListFontSize = 13;
+            State.CompleteSoundFile = (State.CompleteSoundFile ?? "").Trim();
+            if (string.IsNullOrEmpty(State.TrayIconStyle)) State.TrayIconStyle = "3d";
+            if (State.Cookies == null) State.Cookies = new List<CookieEntry>();
+            if (State.ListFontSize < 9 || State.ListFontSize > 24) State.ListFontSize = 13;
             foreach (DownloadItem it in State.Items) it.Referer = RequestSettings.NormalizeReferer(it.Referer);
             if (State.ScheduleLastStartTicks < 0) State.ScheduleLastStartTicks = 0;
             if (State.ScheduleLastStopTicks < 0) State.ScheduleLastStopTicks = 0;
@@ -98,6 +107,7 @@ namespace LocalIDM
 
         public void Save()
         {
+            try { SyncCookiesToState(); } catch { }
             try
             {
                 string dir = Path.GetDirectoryName(StatePath);
@@ -132,6 +142,10 @@ namespace LocalIDM
                     copy.ShowCategories = State.ShowCategories;
                     copy.ListFont = (State.ListFont ?? "").Trim();
                     copy.ListFontSize = State.ListFontSize >= 9 && State.ListFontSize <= 24 ? State.ListFontSize : 13;
+                    copy.StartWithWindows = State.StartWithWindows;
+                    copy.CompleteSoundFile = (State.CompleteSoundFile ?? "").Trim();
+                    copy.TrayIconStyle = string.IsNullOrEmpty(State.TrayIconStyle) ? "3d" : State.TrayIconStyle;
+                    copy.DropTargetEnabled = State.DropTargetEnabled;
                     copy.SchedulerEnabled = State.SchedulerEnabled;
                     copy.ScheduleStart = State.ScheduleStart;
                     copy.ScheduleStartTime = State.ScheduleStartTime ?? "01:00";
@@ -176,6 +190,7 @@ namespace LocalIDM
                     copy.QuotaUsedBytes = State.QuotaUsedBytes;
                     copy.QuotaPausedIds = new List<string>(State.QuotaPausedIds);
                     copy.AntivirusProgram = State.AntivirusProgram ?? "";
+                    copy.Cookies = new List<CookieEntry>(State.Cookies ?? new List<CookieEntry>());
                     copy.Items = new List<DownloadItem>(State.Items);
                     string tmp = StatePath + ".tmp";
                     using (FileStream fs = File.Create(tmp))
@@ -190,6 +205,77 @@ namespace LocalIDM
             catch
             {
                 // Persistence errors are ignored (for example if the file is locked).
+            }
+        }
+
+        // ---------- cookies ----------
+
+        public void RebuildCookies()
+        {
+            Cookies = new System.Net.CookieContainer();
+            lock (Sync)
+            {
+                if (State.Cookies == null) State.Cookies = new List<CookieEntry>();
+                foreach (CookieEntry ce in State.Cookies)
+                {
+                    try
+                    {
+                        System.Net.Cookie c = new System.Net.Cookie(ce.Name, ce.Value, string.IsNullOrEmpty(ce.Path) ? "/" : ce.Path, ce.Host);
+                        if (ce.ExpiresTicks > 0) c.Expires = new DateTime(ce.ExpiresTicks);
+                        c.Secure = ce.Secure;
+                        Cookies.Add(c);
+                    }
+                    catch { }
+                }
+            }
+        }
+
+        // Copy cookies from the in-memory container back to State for persistence.
+        public void SyncCookiesToState()
+        {
+            // Best effort: collect from the container for hosts we know about.
+            HashSet<string> hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            lock (Sync)
+            {
+                foreach (DownloadItem it in State.Items)
+                {
+                    try { hosts.Add(new Uri(it.Url).Host); } catch { }
+                }
+                foreach (SiteLogin sl in State.SiteLogins)
+                {
+                    try
+                    {
+                        Uri u = new Uri(sl.UrlPrefix);
+                        hosts.Add(u.Host);
+                    }
+                    catch { }
+                }
+            }
+            List<CookieEntry> list = new List<CookieEntry>();
+            foreach (string host in hosts)
+            {
+                try
+                {
+                    Uri u = new Uri("http://" + host + "/");
+                    System.Net.CookieCollection cc = Cookies.GetCookies(u);
+                    foreach (System.Net.Cookie c in cc)
+                    {
+                        list.Add(new CookieEntry
+                        {
+                            Host = c.Domain.TrimStart('.'),
+                            Name = c.Name,
+                            Value = c.Value,
+                            Path = string.IsNullOrEmpty(c.Path) ? "/" : c.Path,
+                            ExpiresTicks = c.Expires == DateTime.MinValue ? 0 : c.Expires.Ticks,
+                            Secure = c.Secure,
+                        });
+                    }
+                }
+                catch { }
+            }
+            lock (Sync)
+            {
+                State.Cookies = list;
             }
         }
 
@@ -734,6 +820,7 @@ namespace LocalIDM
             {
                 try { req.Referer = refUrl; } catch { }
             }
+            req.CookieContainer = Cookies;
             req.AllowAutoRedirect = true;
             req.Timeout = RequestSettings.ConnectTimeoutMs(State);
             req.ReadWriteTimeout = RequestSettings.ReadTimeoutMs(State);
@@ -975,14 +1062,83 @@ namespace LocalIDM
             }
         }
 
+        private int ClaimSegment(TaskContext ctx)
+        {
+            lock (ctx.SegLock)
+            {
+                DownloadItem item = ctx.Item;
+                for (int i = 0; i < item.Segments.Count; i++)
+                {
+                    if (ctx.Busy.Contains(i)) continue;
+                    if (ctx.DoneSegments.Contains(i)) continue;
+                    Segment s = item.Segments[i];
+                    long total = s.End >= s.Start ? (s.End - s.Start + 1) : long.MaxValue;
+                    if (s.Done >= total) { ctx.DoneSegments.Add(i); continue; }
+                    ctx.Busy.Add(i);
+                    return i;
+                }
+                return -1;
+            }
+        }
+
+        private void ReleaseSegment(TaskContext ctx, int idx)
+        {
+            lock (ctx.SegLock) { ctx.Busy.Remove(idx); }
+        }
+
+        // Split the largest remaining segment in two so a free connection can help.
+        private bool TrySplitLargest(TaskContext ctx)
+        {
+            lock (ctx.SegLock)
+            {
+                DownloadItem item = ctx.Item;
+                if (!item.RangeSupported) return false;
+                int best = -1; long bestRem = 0;
+                for (int i = 0; i < item.Segments.Count; i++)
+                {
+                    Segment s = item.Segments[i];
+                    if (s.End < s.Start) continue;
+                    long total = s.End - s.Start + 1;
+                    long remaining = total - s.Done;
+                    if (remaining > bestRem && remaining > 131072)
+                    {
+                        bestRem = remaining; best = i;
+                    }
+                }
+                if (best < 0) return false;
+                Segment seg = item.Segments[best];
+                long startRem = seg.Start + seg.Done;
+                long endRem = seg.End;
+                if (endRem - startRem < 131072) return false;
+                long mid = startRem + (endRem - startRem) / 2;
+                Segment ns = new Segment();
+                ns.Start = mid + 1;
+                ns.End = endRem;
+                ns.Done = 0;
+                ns.PartFile = "part_" + item.Segments.Count + ".bin";
+                string path = Path.Combine(ctx.TempDir, ns.PartFile);
+                try { using (File.Create(path)) { } } catch { }
+                seg.End = mid;
+                item.Segments.Add(ns);
+                return true;
+            }
+        }
+
         private void WorkerLoop(TaskContext ctx, int workerId, int workerCount)
         {
-            DownloadItem item = ctx.Item;
-            for (int idx = workerId; idx < item.Segments.Count; idx += workerCount)
+            while (true)
             {
                 if (ctx.Stop || ctx.Error || quotaHit) return;
-                DownloadSegment(ctx, idx);
-                if (ctx.Stop || ctx.Error || quotaHit) return;
+                int idx = ClaimSegment(ctx);
+                if (idx >= 0)
+                {
+                    DownloadSegment(ctx, idx);
+                    ReleaseSegment(ctx, idx);
+                    if (ctx.Stop || ctx.Error || quotaHit) return;
+                    continue;
+                }
+                if (TrySplitLargest(ctx)) continue;
+                return;
             }
         }
 
@@ -990,13 +1146,19 @@ namespace LocalIDM
         {
             DownloadItem item = ctx.Item;
             Segment seg = item.Segments[idx];
-            long segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
-            if (segLen >= 0 && seg.Done >= segLen) return;
+            string path = Path.Combine(ctx.TempDir, seg.PartFile);
+
+            long segLen;
+            lock (ctx.SegLock) { segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1; }
+            if (segLen >= 0 && seg.Done >= segLen) { lock (ctx.SegLock) { ctx.DoneSegments.Add(idx); } return; }
 
             HttpWebRequest req = CreateRequest(item.Url, item.Referer);
             if (item.RangeSupported)
             {
-                req.AddRange(seg.Start + seg.Done, seg.End);
+                long start, end;
+                lock (ctx.SegLock) { start = seg.Start + seg.Done; end = seg.End; }
+                if (start > end) { lock (ctx.SegLock) { ctx.DoneSegments.Add(idx); } return; }
+                req.AddRange(start, end);
             }
             lock (ctx.Requests) { ctx.Requests.Add(req); }
 
@@ -1007,16 +1169,27 @@ namespace LocalIDM
                     if (item.RangeSupported && resp.StatusCode != HttpStatusCode.PartialContent)
                         throw new Exception("Server did not return the requested byte range");
 
-                    string path = Path.Combine(ctx.TempDir, seg.PartFile);
                     using (Stream s = resp.GetResponseStream())
                     using (FileStream fs = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read))
                     {
                         byte[] buf = new byte[65536];
-                        int n;
-                        while (!ctx.Stop && !ctx.Error && !quotaHit && (n = s.Read(buf, 0, buf.Length)) > 0)
+                        while (true)
                         {
+                            if (ctx.Stop || ctx.Error || quotaHit) return;
+                            long remaining;
+                            lock (ctx.SegLock)
+                            {
+                                long total = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
+                                segLen = total;
+                                remaining = (total >= 0) ? (total - seg.Done) : 65536;
+                            }
+                            if (segLen >= 0 && remaining <= 0) break;
+                            int toRead = (segLen >= 0) ? (int)Math.Min(buf.Length, Math.Max(1, remaining)) : buf.Length;
+                            if (toRead <= 0) toRead = 1;
+                            int n = s.Read(buf, 0, toRead);
+                            if (n <= 0) break;
                             fs.Write(buf, 0, n);
-                            seg.Done += n;
+                            lock (ctx.SegLock) { seg.Done += n; }
                             if (Quotas.CountBytes(n))
                             {
                                 quotaHit = true;
@@ -1032,7 +1205,9 @@ namespace LocalIDM
                             }
                         }
                     }
-                    if (!ctx.Stop && !ctx.Error && !quotaHit && segLen >= 0 && seg.Done < segLen)
+                    long finalLen;
+                    lock (ctx.SegLock) { finalLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1; }
+                    if (!ctx.Stop && !ctx.Error && !quotaHit && finalLen >= 0 && seg.Done < finalLen)
                         throw new Exception("Connection closed before the segment was complete");
                 }
             }
@@ -1049,6 +1224,13 @@ namespace LocalIDM
             finally
             {
                 lock (ctx.Requests) { ctx.Requests.Remove(req); }
+            }
+            bool complete;
+            lock (ctx.SegLock)
+            {
+                long total = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
+                complete = (total < 0) || (seg.Done >= total);
+                if (complete) ctx.DoneSegments.Add(idx);
             }
         }
 
@@ -1067,9 +1249,12 @@ namespace LocalIDM
             }
 
             string tmpFinal = finalPath + ".idmmerge";
+            // Segments may have been split and appended out of order; sort by start byte.
+            List<Segment> ordered = new List<Segment>(item.Segments);
+            ordered.Sort((a, b) => a.Start.CompareTo(b.Start));
             using (FileStream outFs = new FileStream(tmpFinal, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                foreach (Segment s in item.Segments)
+                foreach (Segment s in ordered)
                 {
                     string part = Path.Combine(ctx.TempDir, s.PartFile);
                     if (!File.Exists(part)) throw new Exception("Missing part file: " + s.PartFile);

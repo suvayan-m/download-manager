@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,6 +16,9 @@ public sealed class OptionsResult
     public bool RememberLastSavePath;
     public int Connections;
     public bool StartAutomatically, Clipboard, ShowCompleteDialog;
+    public bool StartWithWindows;
+    public string CompleteSoundFile;
+    public string TrayIconStyle;
     public bool IgnoreFileModification, ShowTipOfDay;
     public int SpeedLimit;
     public string Theme, Accent;
@@ -62,6 +66,23 @@ public static partial class Dialogs
             Content = "Show the Download Complete dialog when a download finishes",
             IsChecked = state.ShowCompleteDialog,
         };
+        CheckBox cbStartWindows = new CheckBox
+        {
+            Content = "Start Local IDM with Windows",
+            IsChecked = state.StartWithWindows,
+        };
+        TextBox tbSound = new TextBox
+        {
+            Text = state.CompleteSoundFile ?? "",
+            PlaceholderText = "Optional .wav file played when a download completes",
+            MaxLength = 260,
+        };
+        ComboBox cbTray = new ComboBox { MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (string s in new[] { "3d", "classic", "hidden" })
+        {
+            cbTray.Items.Add(new ComboBoxItem { Content = s, Tag = s });
+        }
+        cbTray.SelectedItem = cbTray.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == (state.TrayIconStyle ?? "3d")) ?? cbTray.Items[0];
         NumberBox nbLimit = IntBox(state.SpeedLimitKBps, 0, 1048576);
 
         // Network: User-Agent presets/custom value and connect/read timeouts.
@@ -239,6 +260,10 @@ public static partial class Dialogs
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
         general.Children.Add(cbComplete);
+        general.Children.Add(cbStartWindows);
+        general.Children.Add(Row("Complete sound:", FileRow(owner, tbSound)));
+        general.Children.Add(new TextBlock { Text = "Optional .wav file played when a download completes. Leave empty to turn the sound off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
+        general.Children.Add(Row("Tray icon style:", cbTray));
         general.Children.Add(cbRemember);
         general.Children.Add(cbIgnoreMod);
         general.Children.Add(new TextBlock { Text = "By default, Local IDM tests the URL before resuming and starts again from 0 when the server file changed (ETag, Last-Modified or size). Turn this on for servers that change file times and keep the old parts.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
@@ -423,6 +448,9 @@ public static partial class Dialogs
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
                 ShowCompleteDialog = cbComplete.IsChecked == true,
+                StartWithWindows = cbStartWindows.IsChecked == true,
+                CompleteSoundFile = (tbSound.Text ?? "").Trim(),
+                TrayIconStyle = (cbTray.SelectedItem as ComboBoxItem)?.Tag as string ?? "3d",
                 IgnoreFileModification = cbIgnoreMod.IsChecked == true,
                 ShowTipOfDay = cbTip.IsChecked == true,
                 SpeedLimit = ReadInt(nbLimit, 0, 1048576),
