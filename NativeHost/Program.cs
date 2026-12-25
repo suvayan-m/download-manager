@@ -52,7 +52,7 @@ class Program
                 {
                     try
                     {
-                        var psi = new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\43743C70-16E5-43D5-B539-BA6B419CC672_1z32rh13vfry6!App -d \"" + url + "\" -a")
+                        var psi = new ProcessStartInfo("cmd.exe", "/c start \"\" \"shell:AppsFolder\\43743C70-16E5-43D5-B539-BA6B419CC672_1z32rh13vfry6!App\" -d \"" + url + "\" -a")
                         {
                             UseShellExecute = false,
                             CreateNoWindow = true,

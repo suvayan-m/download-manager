@@ -9,9 +9,8 @@ New-Item -ItemType Directory -Force $hostDir | Out-Null
 Set-Location $here
 dotnet build -c Release 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
-$exe = Join-Path $here "bin\Release\net10.0\NativeHost.exe"
-if (!(Test-Path $exe)) { $exe = Join-Path $here "bin\Release\net10.0\NativeHost" }
-Copy-Item $exe (Join-Path $hostDir "NativeHost.exe") -Force
+$outDir = Join-Path $here "bin\Release\net10.0"
+Copy-Item (Join-Path $outDir "*") $hostDir -Recurse -Force
 
 # Manifest
 $manifestPath = Join-Path $hostDir "com.auroradm.host.json"
