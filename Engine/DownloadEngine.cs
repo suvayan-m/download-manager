@@ -699,9 +699,84 @@ namespace LocalIDM
 
         // ---------- worker ----------
 
+        private void RunFtpItem(TaskContext ctx)
+        {
+            DownloadItem item = ctx.Item;
+            try
+            {
+                lock (Sync) { active[item.Id] = ctx; }
+                item.Status = "Downloading";
+                item.LastTryTicks = DateTime.Now.Ticks;
+                Save();
+
+                string path = Path.Combine(item.SaveDir, item.FileName);
+                if (string.IsNullOrEmpty(item.FileName)) item.FileName = NameFromUrl(item.Url);
+                path = Path.Combine(item.SaveDir, item.FileName);
+                Directory.CreateDirectory(item.SaveDir);
+
+                FtpWebRequest req = (FtpWebRequest)WebRequest.Create(item.Url);
+                req.Method = WebRequestMethods.Ftp.DownloadFile;
+                req.UseBinary = true;
+                req.UsePassive = true;
+                req.KeepAlive = false;
+                IWebProxy proxy = BuildProxy();
+                if (proxy != null) req.Proxy = proxy;
+                // Site login credentials if available.
+                NetworkCredential cred = null;
+                lock (Sync) { cred = SiteLoginService.FindCredentialLocked(State, item.Url); }
+                if (cred != null) req.Credentials = cred;
+
+                using (FtpWebResponse resp = (FtpWebResponse)req.GetResponse())
+                using (Stream rs = resp.GetResponseStream())
+                using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write))
+                {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    long done = 0;
+                    while ((n = rs.Read(buf, 0, buf.Length)) > 0)
+                    {
+                        if (ctx.Stop) break;
+                        fs.Write(buf, 0, n);
+                        done += n;
+                        item.BytesDone = done;
+                        item.FileSize = Math.Max(item.FileSize, done);
+                        item.SpeedBps = 0;
+                    }
+                }
+
+                lock (Sync) { active.Remove(item.Id); }
+                if (ctx.Stop) { FinishPaused(ctx); return; }
+                item.Status = "Completed";
+                item.CompletedTicks = DateTime.Now.Ticks;
+                item.BytesDone = new FileInfo(path).Length;
+                item.FileSize = item.BytesDone;
+                item.SpeedBps = 0;
+                CompletedIds.Enqueue(item.Id);
+                Save();
+                RunPostDownloadProgram(item);
+                if (State.ShutdownAfterComplete)
+                {
+                    try { Process.Start(new ProcessStartInfo("shutdown", "/s /t 30") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                lock (Sync) { active.Remove(item.Id); }
+                item.Status = "Error";
+                item.Error = ex.Message;
+                Save();
+                try { PlaySound(State.SoundOnError); } catch { }
+            }
+        }
+
         private void RunItem(TaskContext ctx)
         {
             DownloadItem item = ctx.Item;
+            if ((item.Url ?? "").StartsWith("ftp://", StringComparison.OrdinalIgnoreCase))
+            {
+                RunFtpItem(ctx);
+                return;
+            }
             try
             {
                 if (!item.MetaResolved)

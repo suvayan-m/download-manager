@@ -1034,6 +1034,7 @@ public sealed partial class MainPage : Page
     private async void OnQuickUpdate(object sender, RoutedEventArgs e) => await Dialogs.QuickUpdateAsync(App.MainWindow);
 
     private async void OnDownloadComponents(object sender, RoutedEventArgs e) => await Dialogs.DownloadComponentsAsync(App.MainWindow);
+    private async void OnDialUp(object sender, RoutedEventArgs e) => await Dialogs.DialUpAsync(App.MainWindow);
 
     private async void OnGrabberSettings(object sender, RoutedEventArgs e) => await Dialogs.GrabberSettingsAsync(App.MainWindow);
     private async void OnFilters(object sender, RoutedEventArgs e) => await Dialogs.FiltersAsync(App.MainWindow);

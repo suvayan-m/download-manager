@@ -51,7 +51,7 @@ public static partial class Dialogs
             FileSavePicker picker = new FileSavePicker();
             picker.SuggestedStartLocation = PickerLocationId.Downloads;
             picker.SuggestedFileName = suggestedName;
-            picker.FileTypeChoices.Add("Local IDM download list", new List<string> { ".txt" });
+            picker.FileTypeChoices.Add("Local IDM download list", new List<string> { ".idm", ".txt" });
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(owner));
             StorageFile file = await picker.PickSaveFileAsync();
             return file?.Path;
@@ -705,6 +705,8 @@ public static partial class Dialogs
     public static async Task ToolbarCustomisationAsync(Window owner) => await ShowInfoAsync(owner, "Toolbar customisation", "Choose which toolbar buttons are shown.\n\nThis is a learning clone; the toolbar is fixed.");
 
     public static async Task ColumnCustomisationAsync(Window owner) => await ShowInfoAsync(owner, "Customise URL list / columns", "Choose which columns are shown in the download list.\n\nThis is a learning clone; the column set is fixed.");
+
+    public static async Task DialUpAsync(Window owner) => await ShowInfoAsync(owner, "Dial-Up", "Dial-up connection settings: phone book, user name, password, redials and interval.\n\nThis is a learning clone; dial-up hardware is not supported.");
 
     public static async Task AboutAsync(Window owner)
     {

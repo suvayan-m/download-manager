@@ -62,6 +62,7 @@
                     <MenuFlyoutItem Text="Template name..." Click="OnTemplateName" />
                     <MenuFlyoutItem Text="Sounds..." Click="OnSounds" />
                     <MenuFlyoutItem Text="Using special keys..." Click="OnSpecialKeys" />
+                    <MenuFlyoutItem Text="Dial-Up..." Click="OnDialUp" />
                     <MenuFlyoutItem Text="Browser details..." Click="OnBrowserDetails" />
                     <MenuFlyoutItem Text="Integration into Microsoft Edge..." Click="OnEdgeIntegration" />
                     <MenuFlyoutItem Text="Download panel exceptions..." Click="OnDownloadPanelExceptions" />

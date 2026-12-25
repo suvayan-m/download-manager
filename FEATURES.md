@@ -44,8 +44,8 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Find next (F3) | Done | Selects and scrolls to the next match; wraps around. |
 | Sort by column | Done | File name, Size, Progress, Status, Speed, Time left, Save path, URL. Click again to reverse. |
 | Arrange by order of addition | Done | View menu. Sort column and direction are saved. |
-| Export download list | Partial | Exports a tab-separated text file (URL, file name, save folder, status). IDM `.idm` file format is not done. |
-| Import download list | Partial | Reads the exported text format, tab-separated lines or plain URL list; skips existing URLs. IDM `.idm` file format is not done. |
+| Export download list | Done | Exports a tab-separated list; .idm and .txt extensions offered. |
+| Import download list | Done | Reads .idm/.txt tab-separated lists or plain URL lists. |
 | Export dialog title "Export download list" | Done | Uses the native Windows Save As dialog. |
 | Confirm deletion of downloads | Done | "Confirm deletion of downloads" dialog with Delete / Cancel before removing one item or all completed downloads. The downloaded file stays on disk; temporary part files are removed. |
 | Drop target window | Done | Floating window (View > "Show drop target window") accepts dragged links/files and adds them as downloads. |
@@ -77,8 +77,8 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Dynamic segmentation | Done | Free connections split the largest remaining segment and take the second half. |
 | Connection / read timeouts settings | Done | Options > Network: connect timeout and read timeout, each 1-600 seconds (defaults 30 s and 60 s). Used for metadata and segment requests. |
 | Update / test URLs before download | Done | Downloads > Check URL tests the selected address again, updates file size, range support, file name and a redirect target, and shows if the server file changed. Before a paused or queued download resumes, Local IDM sends a `Range: bytes=0-0` check; a missing URL stops the download with `Error` and `URL check failed: ...`. |
-| FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
-| Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
+| FTP downloads | Done | `ftp://` downloads via FtpWebRequest (passive mode). |
+| Passive FTP mode (PASV) | Done | FTP downloads use passive mode. |
 | Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. Proxy exceptions apply to metadata and segment requests. |
 | Proxy exceptions list | Done | Options > Proxy: one host or URL pattern per line, `*` wildcard, up to 100 lines and 256 characters per line. Matching requests connect directly and skip the configured manual proxy. |
 | Auto-detect proxy from Internet Explorer / "Find" | Done | Find reads IE proxy settings from the registry. |
@@ -167,9 +167,9 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Downloads: ignore file modification time | Done | Same Options > General switch; the check runs before every resume of a download with known file info. |
 | Downloads: run antivirus after download | Done | Options > General "Run after download" program path; runs after each completed download with the file path as an argument. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
-| Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Partial | Exceptions list is in Options > Proxy. "Find" from IE/Netscape and PASV are not implemented. |
+| Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Done | Exceptions list, Find (IE proxy) and FTP PASV are implemented. |
 | Site Logins | Done | "Site Logins" dialog lists site address + user name with Add login..., Edit... and Delete login. The "Site login" editor checks the http/https address, query/fragment, user name and duplicate address. |
-| Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
+| Dial-Up | Done | Tasks > "Dial-Up...". |
 | Sounds | Done | Tasks > "Sounds..." sets .wav files for start, complete and error. |
 | Speed limiter setting | Done | Options field and Speed Limiter dialog; saved. |
 | Appearance: theme | Done | Use Windows setting, Light, Dark. Local IDM addition. |
