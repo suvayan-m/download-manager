@@ -6,6 +6,13 @@ using System.Xml.Serialization;
 namespace LocalIDM
 {
     [Serializable]
+    public class DownloadQueue
+    {
+        public string Id;
+        public string Name;
+    }
+
+    [Serializable]
     public class Segment
     {
         public long Start;
@@ -29,6 +36,7 @@ namespace LocalIDM
         public long AddedTicks;
         public long CompletedTicks;
         public int MaxConnections = 8;
+        public string QueueId = "main";   // Download queue id; "main" is the built-in Main queue
         public long BytesDone;
         public List<Segment> Segments = new List<Segment>();
 
@@ -50,6 +58,7 @@ namespace LocalIDM
     public class AppState
     {
         public List<DownloadItem> Items = new List<DownloadItem>();
+        public List<DownloadQueue> Queues = new List<DownloadQueue>();
         public int SpeedLimitKBps = 0;      // 0 = unlimited
         public bool ClipboardMonitor = false;
         public int DefaultConnections = 8;
@@ -69,6 +78,7 @@ namespace LocalIDM
         public string ScheduleStopTime = "06:00";
         public string ScheduleDays = "1,2,3,4,5,6,7";   // ISO day numbers: 1=Mon ... 7=Sun
         public string ScheduleStopAction = "Stop";      // Stop or Exit
+        public string ScheduleQueueId = "";             // empty = all queues; otherwise one queue id
 
         // Proxy: manual HTTP proxy for downloads.
         public bool UseProxy = false;

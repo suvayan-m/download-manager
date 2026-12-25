@@ -49,6 +49,9 @@
                     <MenuFlyoutItem Text="Scheduler..." Click="OnScheduler">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE823;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Queues..." Click="OnQueues">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8FD;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
                     <MenuFlyoutItem Text="Options..." Click="OnOptions">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -68,6 +71,7 @@
                     <MenuFlyoutItem Text="Stop all" Click="OnStopAll" />
                     <MenuFlyoutItem Text="Start queued" Click="OnStartQueued" />
                     <MenuFlyoutItem Text="Restart download" Click="OnRestartSelected" />
+                    <MenuFlyoutItem Text="Move to queue..." Click="OnMoveToQueue" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Details..." Click="OnDetails">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
@@ -147,6 +151,9 @@
                 </AppBarButton>
                 <AppBarButton Label="Scheduler" Click="OnScheduler">
                     <AppBarButton.Icon><FontIcon Glyph="&#xE823;" /></AppBarButton.Icon>
+                </AppBarButton>
+                <AppBarButton Label="Queues" Click="OnQueues">
+                    <AppBarButton.Icon><FontIcon Glyph="&#xE8FD;" /></AppBarButton.Icon>
                 </AppBarButton>
                 <AppBarButton Label="Speed Limit" Click="OnSpeedLimit">
                     <AppBarButton.Icon><FontIcon Glyph="&#xE945;" /></AppBarButton.Icon>
@@ -270,6 +277,7 @@
                             <MenuFlyoutItem Text="Restart" Click="OnRestartSelected">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Move to queue..." Click="OnMoveToQueue" />
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem Text="Details..." Click="OnDetails">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>

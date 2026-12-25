@@ -18,6 +18,7 @@ namespace LocalIDM;
 public sealed partial class MainPage : Page
 {
     private readonly DownloadEngine engine;
+    private readonly SchedulerService scheduler;
     private readonly DispatcherQueueTimer timer;
     private string selectedId;
     private bool suppressSelection;
@@ -28,8 +29,6 @@ public sealed partial class MainPage : Page
     private string findTerm = "";
     private string sortColumn = "Added";
     private bool sortAscending = true;
-    private string lastSchedulerStartDay = "";
-    private string lastSchedulerStopDay = "";
 
     public ObservableCollection<CategoryVm> Categories { get; } = new ObservableCollection<CategoryVm>
     {
@@ -46,6 +45,7 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         engine = App.Engine;
+        scheduler = new SchedulerService(engine);
         InitializeComponent();
         Root.RequestedTheme = AppTheme.CurrentElementTheme;
         ApplyChrome();
@@ -103,7 +103,7 @@ public sealed partial class MainPage : Page
         tickCount++;
         if (engine.State.ClipboardMonitor && tickCount % 2 == 0 && !clipBusy)
             await CheckClipboardAsync();
-        CheckScheduler();
+        if (scheduler.Check(DateTime.Now)) App.MainWindow?.Close();
         RefreshRows();
         UpdateStatus();
 
@@ -614,9 +614,9 @@ public sealed partial class MainPage : Page
         string clip = await GetClipboardTextAsync();
         string initial = Dialogs.IsUrl(clip) ? clip.Trim() : "";
         AddUrlResult r = await Dialogs.AddUrlAsync(App.MainWindow, initial, DefaultDir(),
-            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically);
+            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically, engine.Queues.All());
         if (r == null) return;
-        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections);
+        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections, r.QueueId);
         if (it == null) await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
         RefreshRows();
     }
@@ -624,9 +624,9 @@ public sealed partial class MainPage : Page
     private async void OnAddBatch(object sender, RoutedEventArgs e)
     {
         BatchResult r = await Dialogs.BatchAsync(App.MainWindow, DefaultDir(),
-            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically);
+            engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically, engine.Queues.All());
         if (r == null) return;
-        AddUrls(r.Urls, r.Folder, r.StartNow, r.Connections);
+        AddUrls(r.Urls, r.Folder, r.StartNow, r.Connections, r.QueueId);
     }
 
     private async void OnBatchFromClipboard(object sender, RoutedEventArgs e)
@@ -641,12 +641,12 @@ public sealed partial class MainPage : Page
         await ShowMessageAsync("Added " + added + " URL(s) from the clipboard.");
     }
 
-    private int AddUrls(List<string> urls, string dir, bool startNow, int conn)
+    private int AddUrls(List<string> urls, string dir, bool startNow, int conn, string queueId = null)
     {
         int added = 0;
         foreach (string u in urls)
         {
-            if (engine.AddDownload(u, dir, "", startNow, conn) != null) added++;
+            if (engine.AddDownload(u, dir, "", startNow, conn, queueId) != null) added++;
         }
         RefreshRows();
         return added;
@@ -684,7 +684,7 @@ public sealed partial class MainPage : Page
 
     private async void OnScheduler(object sender, RoutedEventArgs e)
     {
-        SchedulerResult r = await Dialogs.SchedulerAsync(App.MainWindow, engine.State);
+        SchedulerResult r = await Dialogs.SchedulerAsync(App.MainWindow, engine.State, engine.Queues.All());
         if (r == null) return;
         engine.State.SchedulerEnabled = r.Enabled;
         engine.State.ScheduleStart = r.StartEnabled;
@@ -693,48 +693,53 @@ public sealed partial class MainPage : Page
         engine.State.ScheduleStopTime = r.StopTime;
         engine.State.ScheduleDays = r.Days;
         engine.State.ScheduleStopAction = r.StopAction;
+        engine.State.ScheduleQueueId = r.QueueId ?? "";
         engine.Save();
-        lastSchedulerStartDay = "";
-        lastSchedulerStopDay = "";
+        scheduler.Reset();
         UpdateStatus();
     }
 
-    private static bool SchedulerDayOn(string days, DayOfWeek day)
+    // ---------- named queues ----------
+
+    private async void OnQueues(object sender, RoutedEventArgs e) => await ShowQueuesAsync();
+
+    private async Task ShowQueuesAsync()
     {
-        if (string.IsNullOrEmpty(days)) return true;
-        int iso = day == DayOfWeek.Sunday ? 7 : (int)day;
-        string key = iso.ToString();
-        foreach (string part in days.Split(','))
+        while (true)
         {
-            if (part.Trim() == key) return true;
+            QueuesResult r = await Dialogs.QueuesAsync(App.MainWindow, engine);
+            if (r == null || string.IsNullOrEmpty(r.Command)) break;
+            if (r.Command == "new")
+            {
+                string name = await Dialogs.QueueNameAsync(App.MainWindow, "", engine.Queues, null);
+                if (name != null) engine.Queues.Add(name);
+            }
+            else if (r.Command == "rename")
+            {
+                QueueSummary q = engine.Queues.Find(r.QueueId);
+                if (q == null || q.IsDefault) continue;
+                string name = await Dialogs.QueueNameAsync(App.MainWindow, q.Name, engine.Queues, q.Id);
+                if (name != null) engine.Queues.Rename(q.Id, name);
+            }
+            RefreshRows();
+            await Task.Delay(40);
         }
-        return false;
+        RefreshRows();
     }
 
-    private void CheckScheduler()
+    private async void OnMoveToQueue(object sender, RoutedEventArgs e)
     {
-        if (!engine.State.SchedulerEnabled) return;
-        DateTime now = DateTime.Now;
-        string today = now.ToString("yyyy-MM-dd");
-        string hm = now.ToString("HH:mm");
-        if (!SchedulerDayOn(engine.State.ScheduleDays, now.DayOfWeek)) return;
-
-        if (engine.State.ScheduleStart && hm == (engine.State.ScheduleStartTime ?? "") && lastSchedulerStartDay != today)
+        DownloadItem it = SelectedItem();
+        if (it == null)
         {
-            lastSchedulerStartDay = today;
-            engine.StartQueued();
+            await ShowMessageAsync("Select a download first.");
+            return;
         }
-
-        if (engine.State.ScheduleStop && hm == (engine.State.ScheduleStopTime ?? "") && lastSchedulerStopDay != today)
-        {
-            lastSchedulerStopDay = today;
-            engine.PauseAll();
-            if (string.Equals(engine.State.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase))
-            {
-                engine.Save();
-                App.MainWindow?.Close();
-            }
-        }
+        string current = engine.Queues.QueueIdOf(it);
+        string queueId = await Dialogs.PickQueueAsync(App.MainWindow, engine.Queues.All(), current);
+        if (queueId == null) return;
+        engine.Queues.MoveItem(it, queueId);
+        RefreshRows();
     }
 
     private async void OnOptions(object sender, RoutedEventArgs e)

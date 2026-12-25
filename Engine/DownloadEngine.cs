@@ -16,6 +16,7 @@ namespace LocalIDM
 
         public readonly object Sync = new object();
         public AppState State = new AppState();
+        public QueueService Queues;
         public string StatePath;
 
         private Dictionary<string, TaskContext> active = new Dictionary<string, TaskContext>();
@@ -36,6 +37,7 @@ namespace LocalIDM
         public DownloadEngine(string statePath)
         {
             StatePath = statePath;
+            Queues = new QueueService(this);
             Load();
         }
 
@@ -68,6 +70,7 @@ namespace LocalIDM
             {
                 // A corrupt state file must not block startup.
             }
+            QueueService.Normalize(State);
         }
 
         public void Save()
@@ -78,6 +81,7 @@ namespace LocalIDM
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 lock (Sync)
                 {
+                    QueueService.Normalize(State);
                     foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
                     AppState copy = new AppState();
                     copy.SpeedLimitKBps = State.SpeedLimitKBps;
@@ -97,6 +101,12 @@ namespace LocalIDM
                     copy.ScheduleStopTime = State.ScheduleStopTime ?? "06:00";
                     copy.ScheduleDays = string.IsNullOrEmpty(State.ScheduleDays) ? "1,2,3,4,5,6,7" : State.ScheduleDays;
                     copy.ScheduleStopAction = State.ScheduleStopAction ?? "Stop";
+                    copy.ScheduleQueueId = State.ScheduleQueueId ?? "";
+                    copy.Queues = new List<DownloadQueue>();
+                    foreach (DownloadQueue q in State.Queues)
+                    {
+                        copy.Queues.Add(new DownloadQueue { Id = q.Id, Name = q.Name });
+                    }
                     copy.UseProxy = State.UseProxy;
                     copy.ProxyHost = State.ProxyHost ?? "";
                     copy.ProxyPort = State.ProxyPort > 0 && State.ProxyPort <= 65535 ? State.ProxyPort : 8080;
@@ -230,7 +240,7 @@ namespace LocalIDM
 
         // ---------- public operations ----------
 
-        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections)
+        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections, string queueId = null)
         {
             url = (url ?? "").Trim();
             if (url.Length == 0) return null;
@@ -254,6 +264,7 @@ namespace LocalIDM
             lock (Sync)
             {
                 if (item.FileName.Length == 0) item.FileName = NameFromUrl(url);
+                item.QueueId = QueueService.ResolveQueueIdLocked(State, queueId);
                 State.Items.Add(item);
             }
             if (startNow) StartItem(item);

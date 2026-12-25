@@ -1,7 +1,6 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -14,7 +13,7 @@ namespace LocalIDM;
 
 public sealed class AddUrlResult
 {
-    public string Url, Folder, FileName;
+    public string Url, Folder, FileName, QueueId;
     public int Connections;
     public bool StartNow;
 }
@@ -22,7 +21,7 @@ public sealed class AddUrlResult
 public sealed class BatchResult
 {
     public List<string> Urls = new List<string>();
-    public string Folder;
+    public string Folder, QueueId;
     public int Connections;
     public bool StartNow;
 }
@@ -44,14 +43,9 @@ public sealed class SpeedLimitResult
     public int Limit;
 }
 
-public sealed class SchedulerResult
-{
-    public bool Enabled, StartEnabled, StopEnabled;
-    public string StartTime, StopTime, Days, StopAction;
-}
-
 // Content dialogs built in code, so the XAML pages stay small.
-public static class Dialogs
+// The class is partial: queue and scheduler dialogs live in Dialogs/.
+public static partial class Dialogs
 {
     public static bool IsUrl(string text)
     {
@@ -185,12 +179,13 @@ public static class Dialogs
         return d;
     }
 
-    public static async Task<AddUrlResult> AddUrlAsync(Window owner, string initialUrl, string folder, int connections, bool startNow)
+    public static async Task<AddUrlResult> AddUrlAsync(Window owner, string initialUrl, string folder, int connections, bool startNow, List<DownloadQueue> queues)
     {
         TextBox tbUrl = new TextBox { PlaceholderText = "https://example.com/file.zip", Text = initialUrl ?? "" };
         TextBox tbFolder = new TextBox { Text = folder ?? "" };
         TextBox tbFile = new TextBox { PlaceholderText = "Optional; taken from the URL if empty" };
         NumberBox nbConn = IntBox(connections, 1, 16);
+        ComboBox cbQueue = BuildQueueCombo(queues, null, false);
         CheckBox cbStart = new CheckBox { Content = "Start download now", IsChecked = startNow };
         TextBlock error = new TextBlock
         {
@@ -205,6 +200,7 @@ public static class Dialogs
         panel.Children.Add(Row("Save to folder:", FolderRow(owner, tbFolder)));
         panel.Children.Add(Row("Save as (optional):", tbFile));
         panel.Children.Add(Row("Connections:", nbConn));
+        panel.Children.Add(Row("Queue:", cbQueue));
         panel.Children.Add(cbStart);
         panel.Children.Add(error);
 
@@ -226,6 +222,7 @@ public static class Dialogs
                 Folder = (tbFolder.Text ?? "").Trim(),
                 FileName = (tbFile.Text ?? "").Trim(),
                 Connections = ReadInt(nbConn, 1, 16),
+                QueueId = SelectedQueueId(cbQueue),
                 StartNow = cbStart.IsChecked == true,
             };
         };
@@ -233,7 +230,7 @@ public static class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
-    public static async Task<BatchResult> BatchAsync(Window owner, string folder, int connections, bool startNow)
+    public static async Task<BatchResult> BatchAsync(Window owner, string folder, int connections, bool startNow, List<DownloadQueue> queues)
     {
         TextBox tbUrls = new TextBox
         {
@@ -245,6 +242,7 @@ public static class Dialogs
         ScrollViewer.SetVerticalScrollBarVisibility(tbUrls, ScrollBarVisibility.Auto);
         TextBox tbFolder = new TextBox { Text = folder ?? "" };
         NumberBox nbConn = IntBox(connections, 1, 16);
+        ComboBox cbQueue = BuildQueueCombo(queues, null, false);
         CheckBox cbStart = new CheckBox { Content = "Start downloads now", IsChecked = startNow };
         TextBlock error = new TextBlock
         {
@@ -259,6 +257,7 @@ public static class Dialogs
         panel.Children.Add(tbUrls);
         panel.Children.Add(Row("Save to folder:", FolderRow(owner, tbFolder)));
         panel.Children.Add(Row("Connections:", nbConn));
+        panel.Children.Add(Row("Queue:", cbQueue));
         panel.Children.Add(cbStart);
         panel.Children.Add(error);
 
@@ -272,6 +271,7 @@ public static class Dialogs
                 Urls = ParseUrlLines(tbUrls.Text),
                 Folder = (tbFolder.Text ?? "").Trim(),
                 Connections = ReadInt(nbConn, 1, 16),
+                QueueId = SelectedQueueId(cbQueue),
                 StartNow = cbStart.IsChecked == true,
             };
             if (res.Urls.Count == 0)
@@ -535,143 +535,6 @@ public static class Dialogs
                 ProxyUser = (tbProxyUser.Text ?? "").Trim(),
                 ProxyPassword = pbProxyPass.Password ?? "",
                 ProxyBypassLocal = cbProxyBypass.IsChecked == true,
-            };
-        };
-        ContentDialogResult r = await d.ShowAsync();
-        return r == ContentDialogResult.Primary ? res : null;
-    }
-
-    private static bool TryTime(string text, out string normalized)
-    {
-        normalized = "";
-        string[] formats = { "H:mm", "HH:mm" };
-        if (DateTime.TryParseExact((text ?? "").Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
-        {
-            normalized = dt.ToString("HH:mm", CultureInfo.InvariantCulture);
-            return true;
-        }
-        return false;
-    }
-
-    public static async Task<SchedulerResult> SchedulerAsync(Window owner, AppState state)
-    {
-        CheckBox cbEnabled = new CheckBox { Content = "Enable scheduler", IsChecked = state.SchedulerEnabled };
-        TextBlock hint = new TextBlock
-        {
-            Text = "The app must be open for scheduled actions to run. Times use the 24-hour clock, for example 23:30.",
-            FontSize = 12,
-            Foreground = AppTheme.NeutralSecondaryBrush,
-            TextWrapping = TextWrapping.Wrap,
-        };
-
-        TextBox tbStart = new TextBox
-        {
-            Text = string.IsNullOrEmpty(state.ScheduleStartTime) ? "01:00" : state.ScheduleStartTime,
-            PlaceholderText = "HH:mm",
-            Width = 84,
-        };
-        CheckBox cbStart = new CheckBox { Content = "Start queued downloads at", IsChecked = state.ScheduleStart };
-        StackPanel startRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        startRow.Children.Add(cbStart);
-        startRow.Children.Add(tbStart);
-
-        TextBox tbStop = new TextBox
-        {
-            Text = string.IsNullOrEmpty(state.ScheduleStopTime) ? "06:00" : state.ScheduleStopTime,
-            PlaceholderText = "HH:mm",
-            Width = 84,
-        };
-        CheckBox cbStop = new CheckBox { Content = "Stop downloads at", IsChecked = state.ScheduleStop };
-        StackPanel stopRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        stopRow.Children.Add(cbStop);
-        stopRow.Children.Add(tbStop);
-
-        ComboBox cbAction = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
-        ComboBoxItem actStop = new ComboBoxItem { Content = "Stop all downloads", Tag = "Stop" };
-        ComboBoxItem actExit = new ComboBoxItem { Content = "Exit Local IDM", Tag = "Exit" };
-        cbAction.Items.Add(actStop);
-        cbAction.Items.Add(actExit);
-        cbAction.SelectedItem = string.Equals(state.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase) ? actExit : actStop;
-
-        (string Key, string Name)[] dayDefs =
-        {
-            ("1", "Mon"), ("2", "Tue"), ("3", "Wed"), ("4", "Thu"),
-            ("5", "Fri"), ("6", "Sat"), ("7", "Sun"),
-        };
-        string[] selectedDays = (state.ScheduleDays ?? "").Split(',');
-        HashSet<string> daySet = new HashSet<string>();
-        foreach (string sd in selectedDays) daySet.Add(sd.Trim());
-        List<CheckBox> dayBoxes = new List<CheckBox>();
-        StackPanel daysPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        foreach (var dd in dayDefs)
-        {
-            CheckBox day = new CheckBox { Content = dd.Name, Tag = dd.Key, IsChecked = daySet.Contains(dd.Key), MinWidth = 0 };
-            dayBoxes.Add(day);
-            daysPanel.Children.Add(day);
-        }
-
-        TextBlock error = new TextBlock
-        {
-            FontSize = 12,
-            Foreground = AppTheme.AccentTextBrush,
-            TextWrapping = TextWrapping.Wrap,
-            Visibility = Visibility.Collapsed,
-        };
-
-        StackPanel panel = new StackPanel { Spacing = 10, MinWidth = 500 };
-        panel.Children.Add(cbEnabled);
-        panel.Children.Add(hint);
-        panel.Children.Add(startRow);
-        panel.Children.Add(stopRow);
-        panel.Children.Add(Row("When stopping:", cbAction, 160));
-        panel.Children.Add(new TextBlock { Text = "Days:", FontSize = 13, Foreground = AppTheme.NeutralTextBrush });
-        panel.Children.Add(daysPanel);
-        panel.Children.Add(error);
-
-        ContentDialog d = MakeDialog(owner, "Scheduler", "OK");
-        d.Content = panel;
-        SchedulerResult res = null;
-        d.PrimaryButtonClick += (s, args) =>
-        {
-            bool enabled = cbEnabled.IsChecked == true;
-            bool startOn = cbStart.IsChecked == true;
-            bool stopOn = cbStop.IsChecked == true;
-            string startNorm = string.IsNullOrEmpty(state.ScheduleStartTime) ? "01:00" : state.ScheduleStartTime;
-            string stopNorm = string.IsNullOrEmpty(state.ScheduleStopTime) ? "06:00" : state.ScheduleStopTime;
-            string err = null;
-
-            if (enabled && !startOn && !stopOn)
-                err = "Select at least one action: start queued downloads or stop downloads.";
-            if (err == null && startOn && !TryTime(tbStart.Text, out startNorm))
-                err = "Enter the start time as HH:mm, for example 23:30.";
-            if (err == null && stopOn && !TryTime(tbStop.Text, out stopNorm))
-                err = "Enter the stop time as HH:mm, for example 06:00.";
-
-            List<string> days = new List<string>();
-            foreach (CheckBox day in dayBoxes)
-            {
-                if (day.IsChecked == true) days.Add(day.Tag as string);
-            }
-            string daysText = string.Join(",", days);
-            if (err == null && enabled && days.Count == 0)
-                err = "Select at least one day.";
-
-            if (err != null)
-            {
-                error.Text = err;
-                error.Visibility = Visibility.Visible;
-                args.Cancel = true;
-                return;
-            }
-            res = new SchedulerResult
-            {
-                Enabled = enabled,
-                StartEnabled = startOn,
-                StopEnabled = stopOn,
-                StartTime = startNorm,
-                StopTime = stopNorm,
-                Days = daysText,
-                StopAction = (cbAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "Stop",
             };
         };
         ContentDialogResult r = await d.ShowAsync();

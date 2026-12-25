@@ -98,6 +98,7 @@ public sealed partial class DetailsPage : Page
         string name = "";
         string url = "";
         string folder = "";
+        string queueId = QueueService.DefaultQueueId;
         long size = 0;
         long addedT = 0;
         long compT = 0;
@@ -119,6 +120,7 @@ public sealed partial class DetailsPage : Page
                 name = live.FileName;
                 url = live.Url;
                 folder = live.SaveDir;
+                queueId = QueueService.ResolveQueueIdLocked(engine.State, live.QueueId);
                 size = live.FileSize;
                 range = live.RangeSupported;
                 maxConn = live.MaxConnections;
@@ -157,6 +159,7 @@ public sealed partial class DetailsPage : Page
 
         SetText(ValUrl, liveExists ? url : "-");
         SetText(ValFolder, liveExists ? folder : "-");
+        SetText(ValQueue, liveExists ? engine.Queues.NameOf(queueId) : "-");
         SetText(ValSize, size > 0 ? DownloadEngine.FormatSize(size) : "Unknown");
         string doneText = DownloadEngine.FormatSize(done);
         if (size > 0) doneText += " / " + DownloadEngine.FormatSize(size);

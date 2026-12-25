@@ -68,7 +68,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Restart / clear parts | Done | Deletes old part data and downloads again. |
 | Merge parts on completion | Done | Final file assembled and temp folder removed. |
 | Global speed limiter | Done | KB/s, 0 = unlimited; Options dialog and Speed Limiter dialog. |
-| Queue | Done | Items with status `Queued`; "Start queued" starts all queued items. No named queues. |
+| Queue | Done | Items with status `Queued`; "Start queued" starts all queued items. Named queues also exist; see section 4. |
 | XML state persistence | Done | State saved in `%LOCALAPPDATA%\LocalIDM\data\state.xml`; `LOCALIDM_STATE` overrides the path. |
 | Metadata resolution | Done | File size, file name and Range support detected before download. |
 | Automatic redirects | Done | HTTP redirects followed automatically. |
@@ -104,7 +104,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | --- | --- | --- |
 | Separate details window | Done | Frame-hosted WinUI page; follows theme and caption bar colour. |
 | Header with icon, name and status | Done | Accent-colour gradient header. |
-| Download information card | Done | URL, folder, file size, downloaded bytes and %, speed, time left, connections, range support, date added, date completed. |
+| Download information card | Done | URL, folder, queue, file size, downloaded bytes and %, speed, time left, connections, range support, date added, date completed. |
 | Large progress bar with % text | Done | Rounded track and fill with centred text. |
 | Connections card | Done | One row per segment: number, byte range, size, downloaded, progress, status, part file. |
 | Live updates | Done | Rows update while the download runs. |
@@ -128,9 +128,9 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Time / day / action validation | Done | Dialog shows an error and stays open. |
 | Scheduler settings saved | Done | Stored in `state.xml`. |
 | Scheduler runs only while app is open | Done | Checks each timer tick; triggers once in the scheduled minute. |
-| Named queues (IDM Queues) | Pending | "Enter queue name", queue list, queue properties. |
-| Start queue / Stop queue for one named queue | Pending | Only all queued downloads / stop all exist. |
-| Scheduler starts or stops a selected queue | Pending | Scheduler starts all queued downloads only. |
+| Named queues (IDM Queues) | Done | Tasks > "Queues..." or the Queues toolbar button opens "IDM Queues". New queue opens "Enter queue name" (checks empty, length and duplicate names). Rename changes the queue name. Delete queue moves its downloads to the Main queue and keeps files. The Main queue is built in and cannot be renamed or deleted. Queue properties are limited to the name. |
+| Start queue / Stop queue for one named queue | Done | IDM Queues: "Start queue" starts queued downloads in the selected queue; "Stop queue" pauses active and queued downloads in it. Downloads can be assigned in Add URL, Add Batch and Downloads > "Move to queue...". |
+| Scheduler starts or stops a selected queue | Done | Scheduler dialog has a Queue box: "All queues" (previous behaviour) or one queue. The choice applies to both scheduled start and stop. |
 | Scheduler without the app open (service) | Pending | No background service or Windows task. |
 | Shut down computer after completion | Pending | IDM "Shut down" / "Rebooting computer" actions. |
 | Modem hang-up after completion | Pending | `/h` is accepted but inert. |
@@ -267,8 +267,8 @@ All Site Grabber features are **Pending**.
 | Rebooting computer | Pending | No reboot action. |
 | Browser details | Pending | No browser integration dialog. |
 | Internet Download Manager | Done | Shown as "Local IDM - Learning Clone" main window and "Local IDM" dialogs. |
-| Enter queue name | Pending | No named queues. |
-| IDM Queues | Pending | No queues dialog. |
+| Enter queue name | Done | Opens from "IDM Queues" > "New queue..." or "Rename...". Checks for an empty name, more than 64 characters, and duplicate names (case-insensitive). |
+| IDM Queues | Done | Queue list with download counts; New queue..., Rename..., Delete queue, Start queue, Stop queue. |
 | Confirm deletion of downloads | Done | Dialog with Delete / Cancel appears before removing an item or all completed downloads. |
 | Add file type | Pending | No file-type auto-start list. |
 | IDM | Done | Shown as "Local IDM" message dialogs. |
@@ -296,7 +296,11 @@ All Site Grabber features are **Pending**.
   cannot download FTP URLs.
 - A server without Range support restarts from 0 after pause.
 - The scheduler runs only while the app is open and only in the scheduled
-  minute; it does not run in the background.
+  minute; it does not run in the background. Its queue choice applies to both
+  scheduled start and stop.
+- Queue properties are limited to the queue name. The built-in Main queue
+  cannot be renamed or deleted. Deleting a queue moves its downloads to the
+  Main queue; downloaded files are not deleted.
 - Clipboard monitor adds only the first new URL found on the clipboard.
 - The empty `.idm-temp` folder can remain in the save folder after downloads.
 - The proxy user name and password are stored in `state.xml` as plain text.

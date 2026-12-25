@@ -47,15 +47,25 @@ Full status of every implemented, partial and pending feature:
   row per segment (range, size, downloaded, progress, status, part file).
   Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL, Close.
 - **Dialogs:** Add new download, Add batch download, Speed Limiter, Scheduler,
-  Options and About, built as WinUI `ContentDialog`s with native folder picker.
+  IDM Queues, Enter queue name, Move to queue, Options and About, built as WinUI
+  `ContentDialog`s with native folder picker.
 - **Scheduler:** Tasks > Scheduler... (or the Scheduler toolbar button) opens the
   Scheduler dialog. You can enable the scheduler, set "Start queued downloads at"
   and/or "Stop downloads at" (24-hour `HH:mm`, local time), choose the days
-  (Mon-Sun), and choose what happens when stopping: "Stop all downloads" or
-  "Exit Local IDM". The dialog checks for valid times, at least one day and at
-  least one action. The scheduler runs while the app is open and triggers each
-  action once in its scheduled minute. Settings are saved in `state.xml`; the
-  status bar shows "Scheduler: On" or "Scheduler: Off".
+  (Mon-Sun), choose "All queues" or one named queue, and choose what happens
+  when stopping: "Stop all downloads" or "Exit Local IDM". The queue choice
+  applies to both scheduled start and stop. The dialog checks for valid times,
+  at least one day and at least one action. The scheduler runs while the app is
+  open and triggers each action once in its scheduled minute. Settings are saved
+  in `state.xml`; the status bar shows "Scheduler: On" or "Scheduler: Off".
+- **Named queues:** Tasks > "Queues..." (or the Queues toolbar button) opens
+  "IDM Queues". It lists the built-in Main queue and custom queues with download
+  counts. New queue and Rename open "Enter queue name" (empty, length and
+  duplicate checks). Delete queue moves its downloads to the Main queue and
+  keeps files. Start queue starts queued downloads in the selected queue; Stop
+  queue pauses active and queued downloads in it. Add URL, Add Batch and
+  Downloads > "Move to queue..." assign downloads to a queue. The Details window
+  shows the queue name.
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
   speed limiter in KB/s, and proxy settings. The Options content scrolls when
@@ -133,9 +143,10 @@ Both `-x` and `/x` forms are accepted.
 
 ## Data
 
-- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list and
-  settings, including any proxy password in plain text). Set the environment
-  variable `LOCALIDM_STATE` to use another file (used for tests).
+- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list, queues,
+  queue ids, scheduler queue choice and settings, including any proxy password
+  in plain text). Set the environment variable `LOCALIDM_STATE` to use another
+  file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
   stay.
@@ -145,19 +156,23 @@ Both `-x` and `/x` forms are accepted.
 ## Project layout
 
 ```
-App.xaml(.cs)              app startup, command line, shared engine instance
-MainWindow.xaml(.cs)       window, custom title bar, frame host
-MainPage.xaml(.cs)         main UI: menu, toolbar, categories, list, status, actions
-DetailsWindow.xaml(.cs)    details window host (frame + page)
-DetailsPage.xaml(.cs)      details content: header, cards, connections, buttons
-Dialogs.cs                 Add URL, Batch, Speed Limiter, Scheduler, Find, Options and About dialogs
-AppTheme.cs                accent palette, theme choice, light/dark resources, title bar
-ViewModels.cs              bindable rows/categories, status glyphs, formatting
-NativeClipboard.cs         Win32 clipboard text helper
-Engine/Models.cs           DownloadItem, Segment, AppState
-Engine/DownloadEngine.cs   download engine, parts, resume, merge, XML save
-FEATURES.md                complete completed / partial / pending feature checklist
-docs/images/               screenshots used in this README
+App.xaml(.cs)                 app startup, command line, shared engine instance
+MainWindow.xaml(.cs)          window, custom title bar, frame host
+MainPage.xaml(.cs)            main UI: menu, toolbar, categories, list, status, actions
+DetailsWindow.xaml(.cs)       details window host (frame + page)
+DetailsPage.xaml(.cs)         details content: header, cards, connections, buttons
+Dialogs.cs                    Add URL, Batch, Speed Limiter, Find, Options and About dialogs
+Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
+Dialogs/SchedulerDialog.cs    Scheduler dialog
+AppTheme.cs                   accent palette, theme choice, light/dark resources, title bar
+ViewModels.cs                 bindable rows/categories, status glyphs, formatting
+NativeClipboard.cs            Win32 clipboard text helper
+Engine/Models.cs              DownloadItem, Segment, DownloadQueue, AppState
+Engine/DownloadEngine.cs      download engine, parts, resume, merge, XML save
+Engine/QueueService.cs        queue rules: validation, assignment, start/stop, delete
+Services/SchedulerService.cs  scheduler rules and selected-queue actions
+FEATURES.md                   complete completed / partial / pending feature checklist
+docs/images/                  screenshots used in this README
 ```
 
 ## UI notes
@@ -258,6 +273,38 @@ Confirm remove checks (UI automation):
 - Remove Completed: the dialog appeared; Delete removed the completed item from
   the list and `state.xml` while the downloaded file stayed on disk.
 
+Named queue checks (UI automation and a slow local HTTP Range server):
+
+- Old state without queues: the app added the built-in Main queue on load; the
+  IDM Queues dialog listed "Main queue [default]" with 2 downloads (1 queued,
+  1 completed).
+- IDM Queues dialog: an empty queue name showed "Enter a queue name." and a
+  duplicate name (`night` after `Night`) showed "A queue with this name already
+  exists." The dialog stayed open on both. New queues Night and Day were saved
+  to `state.xml`; Rename changed Night to Night Shift.
+- Add URL: the Queue box listed Main queue, Night Shift and Day. A queued item
+  added with Night Shift selected was saved with that queue id. The Add batch
+  dialog showed the Queue box too.
+- Move to queue: Downloads > Move to queue... moved a completed item to Day.
+  The item's `QueueId` changed in `state.xml`.
+- Start queue / Stop queue: Start queue started the queued 64 MB download in
+  Night Shift (`Downloading`), and Stop queue paused it (`Paused`); the status
+  line reported the action. The Main queue item was not touched.
+- Delete queue: Delete queue removed Day, moved its download to the Main queue
+  in `state.xml`, and kept the file on disk.
+- Details window: the Download information card showed Queue: Night Shift.
+- Scheduler dialog: selecting Night Shift in the Queue box saved
+  `ScheduleQueueId` in `state.xml`.
+- Scheduled start for one queue: with the start time set to the current minute
+  and Night Shift selected, only the Night Shift item started (`Downloading`);
+  the Main queue item stayed `Queued`.
+- Scheduled stop for one queue: with the stop time set to the current minute
+  and Night Shift selected, only the Night Shift queued item became `Paused`;
+  the Main queue item stayed `Queued`.
+- Also checked: Start queue was disabled for an empty queue.
+- Not checked: assigning a queue through Add batch (only the Queue box was
+  checked).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -269,7 +316,10 @@ tabs, dialogs, command line and installer script).
   proxy exceptions or automatic proxy detection. The proxy password is stored
   in plain text in the local `state.xml` file.
 - Scheduler runs only while the app is open and only in the scheduled minute;
-  named queues, shutdown/reboot actions and background scheduling are pending.
+  its queue choice applies to both start and stop; shutdown/reboot actions and
+  background scheduling are pending.
+- Queue properties are limited to the name; the built-in Main queue cannot be
+  renamed or deleted. Deleting a queue moves its downloads to the Main queue.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.

@@ -67,28 +67,31 @@
                                 <RowDefinition Height="23" />
                                 <RowDefinition Height="23" />
                                 <RowDefinition Height="23" />
+                                <RowDefinition Height="23" />
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="URL" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="ValUrl" Grid.Row="0" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Save to folder" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="ValFolder" Grid.Row="1" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="File size" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValSize" Grid.Row="2" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Downloaded" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValDownloaded" Grid.Row="3" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Speed" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValSpeed" Grid.Row="4" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Time left" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValEta" Grid.Row="5" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Connections" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValConn" Grid.Row="6" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Range support" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValRange" Grid.Row="7" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Date added" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValAdded" Grid.Row="8" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Date completed" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="ValCompleted" Grid.Row="9" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Queue" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValQueue" Grid.Row="2" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="File size" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValSize" Grid.Row="3" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Downloaded" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValDownloaded" Grid.Row="4" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Speed" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValSpeed" Grid.Row="5" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Time left" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValEta" Grid.Row="6" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Connections" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValConn" Grid.Row="7" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Range support" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValRange" Grid.Row="8" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Date added" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValAdded" Grid.Row="9" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="10" Grid.Column="0" Text="Date completed" FontSize="12.5" FontWeight="SemiBold" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ValCompleted" Grid.Row="10" Grid.Column="1" Text="-" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
                 </Grid>
