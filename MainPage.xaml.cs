@@ -122,13 +122,15 @@ public sealed partial class MainPage : Page
         if (engine.State.TrayIconStyle == "hidden") return;
         try
         {
-            trayIcon = new TrayIcon(App.MainWindow, () =>
+            string iconPath = null;
+        try { iconPath = System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico"); } catch { }
+        trayIcon = new TrayIcon(App.MainWindow, () =>
             {
                 App.MainWindow?.Activate();
             }, () =>
             {
                 App.MainWindow?.Close();
-            });
+            }, iconPath);
             trayIcon.Show("Aurora Download Manager");
         }
         catch { }

@@ -78,6 +78,12 @@ public partial class App : Application
 
         MainWindow window = new MainWindow();
         MainWindow = window;
+        try
+        {
+            string iconPath = System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico");
+            window.AppWindow.SetIcon(iconPath);
+        }
+        catch { }
         window.Closed += (s, e) =>
         {
             Engine.PauseAll();

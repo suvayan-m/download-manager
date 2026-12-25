@@ -38,11 +38,12 @@ public class TrayIcon : IDisposable
     private IntPtr _oldWndProc;
     private IntPtr _hWnd;
     private bool _added;
+    private IntPtr _hIcon;
     private Window _window;
     private Action _onRestore;
     private Action _onExit;
 
-    public TrayIcon(Window window, Action onRestore, Action onExit)
+    public TrayIcon(Window window, Action onRestore, Action onExit, string iconPath = null)
     {
         _window = window;
         _onRestore = onRestore;
@@ -50,6 +51,10 @@ public class TrayIcon : IDisposable
         _hWnd = WindowNative.GetWindowHandle(window);
         _wndProc = new WndProc(WndProcImpl);
         _oldWndProc = SetWindowLongPtr(_hWnd, -4, Marshal.GetFunctionPointerForDelegate(_wndProc));
+        if (!string.IsNullOrEmpty(iconPath))
+        {
+            _hIcon = LoadImage(IntPtr.Zero, iconPath, 1 /* IMAGE_ICON */, 0, 0, 0x00000010 | 0x00000040); // LR_LOADFROMFILE | LR_DEFAULTSIZE
+        }
     }
 
     public void Show(string tip)
@@ -60,6 +65,11 @@ public class TrayIcon : IDisposable
         nid.hWnd = _hWnd;
         nid.uID = 1;
         nid.uFlags = NIF_MESSAGE | NIF_TIP;
+        if (_hIcon != IntPtr.Zero)
+        {
+            nid.uFlags |= NIF_ICON;
+            nid.hIcon = _hIcon;
+        }
         nid.uCallbackMessage = WM_TRAY;
         nid.szTip = tip ?? "Aurora Download Manager";
         Shell_NotifyIcon(NIM_ADD, ref nid);
@@ -109,6 +119,11 @@ public class TrayIcon : IDisposable
     public void Dispose()
     {
         Hide();
+        if (_hIcon != IntPtr.Zero)
+        {
+            DestroyIcon(_hIcon);
+            _hIcon = IntPtr.Zero;
+        }
         if (_oldWndProc != IntPtr.Zero)
         {
             SetWindowLongPtr(_hWnd, -4, _oldWndProc);
@@ -126,6 +141,8 @@ public class TrayIcon : IDisposable
     [DllImport("user32.dll")] private static extern bool DestroyMenu(IntPtr hMenu);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadImage(IntPtr hInst, string lpszName, uint uType, int cxDesired, int cyDesired, uint fuLoad);
+    [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr hIcon);
 
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int x; public int y; }
 }
