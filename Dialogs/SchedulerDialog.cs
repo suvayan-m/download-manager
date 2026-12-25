@@ -8,11 +8,11 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace LocalIDM;
 
-public sealed class SchedulerResult
-{
-    public bool Enabled, StartEnabled, StopEnabled;
-    public string StartTime, StopTime, Days, StopAction, QueueId;
-}
+    public sealed class SchedulerResult
+    {
+        public bool Enabled, StartEnabled, StopEnabled, UseTaskScheduler;
+        public string StartTime, StopTime, Days, StopAction, QueueId;
+    }
 
 // Scheduler dialog, separated from the other dialogs.
 public static partial class Dialogs
@@ -32,6 +32,7 @@ public static partial class Dialogs
     public static async Task<SchedulerResult> SchedulerAsync(Window owner, AppState state, List<DownloadQueue> queues)
     {
         CheckBox cbEnabled = new CheckBox { Content = "Enable scheduler", IsChecked = state.SchedulerEnabled };
+        CheckBox cbTask = new CheckBox { Content = "Run scheduler even when the app is closed (Windows Task Scheduler)", IsChecked = state.SchedulerUseTaskScheduler };
         TextBlock hint = new TextBlock
         {
             Text = "Times use the 24-hour clock, for example 23:30. The queue choice applies to both start and stop. If the app is closed at a scheduled time, the latest missed action runs once at the next app start.",
@@ -102,6 +103,7 @@ public static partial class Dialogs
 
         StackPanel panel = new StackPanel { Spacing = 10, MinWidth = 500 };
         panel.Children.Add(cbEnabled);
+        panel.Children.Add(cbTask);
         panel.Children.Add(hint);
         panel.Children.Add(startRow);
         panel.Children.Add(stopRow);
@@ -151,6 +153,7 @@ public static partial class Dialogs
                 Enabled = enabled,
                 StartEnabled = startOn,
                 StopEnabled = stopOn,
+                UseTaskScheduler = cbTask.IsChecked == true,
                 StartTime = startNorm,
                 StopTime = stopNorm,
                 Days = daysText,

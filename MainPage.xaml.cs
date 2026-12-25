@@ -926,13 +926,54 @@ public sealed partial class MainPage : Page
         engine.State.ScheduleDays = r.Days;
         engine.State.ScheduleStopAction = r.StopAction;
         engine.State.ScheduleQueueId = r.QueueId ?? "";
+        engine.State.SchedulerUseTaskScheduler = r.UseTaskScheduler;
         // New settings start counting from now; only later missed times catch up.
         long nowTicks = DateTime.Now.Ticks;
         engine.State.ScheduleLastStartTicks = nowTicks;
         engine.State.ScheduleLastStopTicks = nowTicks;
         engine.Save();
         scheduler.Reset();
+        UpdateSchedulerTask(r.UseTaskScheduler, r.StartTime, r.Days);
         UpdateStatus();
+    }
+
+    private void UpdateSchedulerTask(bool enabled, string startTime, string days)
+    {
+        const string taskName = "LocalIDM Scheduler";
+        const string aumid = "43743C70-16E5-43D5-B539-BA6B419CC672_1z32rh13vfry6!App";
+        // Delete any existing task first.
+        try
+        {
+            var del = new ProcessStartInfo("schtasks", "/delete /tn \"" + taskName + "\" /f")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using (var p = Process.Start(del)) { p?.WaitForExit(5000); }
+        }
+        catch { }
+        if (!enabled || string.IsNullOrEmpty(startTime)) return;
+        // Map ISO day numbers (1=Mon..7=Sun) to schtasks day abbreviations.
+        var map = new Dictionary<int, string> { { 1, "MON" }, { 2, "TUE" }, { 3, "WED" }, { 4, "THU" }, { 5, "FRI" }, { 6, "SAT" }, { 7, "SUN" } };
+        var dayAbbr = new List<string>();
+        foreach (string part in (days ?? "").Split(','))
+        {
+            if (int.TryParse(part.Trim(), out int n) && map.TryGetValue(n, out string ab)) dayAbbr.Add(ab);
+        }
+        if (dayAbbr.Count == 0) dayAbbr.AddRange(new[] { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" });
+        string dayList = string.Join(",", dayAbbr);
+        string tr = "explorer.exe shell:AppsFolder\\" + aumid;
+        string args = "/create /tn \"" + taskName + "\" /tr \"" + tr + "\" /sc weekly /d " + dayList + " /st " + startTime + " /f";
+        try
+        {
+            var ci = new ProcessStartInfo("schtasks", args)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using (var p = Process.Start(ci)) { p?.WaitForExit(10000); }
+        }
+        catch { }
     }
 
     // ---------- named queues ----------

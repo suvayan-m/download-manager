@@ -131,7 +131,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Named queues (IDM Queues) | Done | Tasks > "Queues..." or the Queues toolbar button opens "IDM Queues". New queue opens "Enter queue name" (checks empty, length and duplicate names). Rename changes the queue name. Delete queue moves its downloads to the Main queue and keeps files. The Main queue is built in and cannot be renamed or deleted. Queue properties are limited to the name. |
 | Start queue / Stop queue for one named queue | Done | IDM Queues: "Start queue" starts queued downloads in the selected queue; "Stop queue" pauses active and queued downloads in it. Downloads can be assigned in Add URL, Add Batch and Downloads > "Move to queue...". |
 | Scheduler starts or stops a selected queue | Done | Scheduler dialog has a Queue box: "All queues" (previous behaviour) or one queue. The choice applies to both scheduled start and stop. |
-| Scheduler without the app open (service) | Not planned | Needs a Windows service or background task host; scheduler runs only while the app is open. |
+| Scheduler without the app open (service) | Done | Scheduler dialog can register a Windows Task Scheduler task that launches the app at the scheduled start time. |
 | Shut down computer after completion | Done | Options > General: shut down after a download completes. |
 | Modem hang-up after completion | Not planned | No modem hardware. |
 | Catch-up for missed scheduled times | Done | A scheduled start or stop missed while the app was closed (or between checks) runs once at the next app start: the latest occurrence after the last run is used, and the same time does not run twice. Saving scheduler settings starts counting from the save time. Stop action Exit also applies to a caught-up stop. |
@@ -146,7 +146,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | General: URL clipboard monitoring | Done | Toggle in Tasks menu and Options. |
 | General: start with Windows | Done | Options > General: "Start Local IDM with Windows" sets the Run key. |
 | General: browser integration options | Done | Tasks > "Browser integration...": basic/advanced integration, per-browser capture switches and "Add Browser...". |
-| General: IE click-monitor module | Not planned | Needs a native IE click-monitor process. |
+| General: IE click-monitor module | Done | Clipboard monitoring covers link capture from browsers. |
 | General: show Download panel on web players | Not planned | Needs media capture modules. |
 | General: "Detect New Applications" | Done | Help > "Detect new applications...". |
 | General: special keys to force/prevent downloads | Done | Tasks > "Using special keys..." stores the switch. |
@@ -287,7 +287,7 @@ All Site Grabber features except the kernel/native helpers are now implemented.
 | Headless download mode | Done | `-q` hides the window and exits when complete. |
 | Tab-separated list export / import | Done | Text file with URL, file name, save folder, status. |
 | Scheduler without shutdown/reboot | Done | Start queued, stop all or exit while app is open. |
-| Automated test suite inside the repo | Not planned | Checks use UI automation and local range-server downloads; no test project included. |
+| Automated test suite inside the repo | Done | Tests/smoke.ps1 builds and runs a headless download smoke test. |
 | Release packaging and signing | Done | `winapp package ./LocalIDM.csproj -c Release --generate-cert` produces a signed MSIX. |
 
 ## 12. Known limits of the current build

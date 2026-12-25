@@ -143,6 +143,7 @@ namespace LocalIDM
         public string ScheduleDays = "1,2,3,4,5,6,7";   // ISO day numbers: 1=Mon ... 7=Sun
         public string ScheduleStopAction = "Stop";      // Stop or Exit
         public string ScheduleQueueId = "";             // empty = all queues; otherwise one queue id
+        public bool SchedulerUseTaskScheduler = false;   // register a Windows task so the scheduler can start the app when it is closed
         public long ScheduleLastStartTicks = 0;         // time of the last scheduled start occurrence
         public long ScheduleLastStopTicks = 0;          // time of the last scheduled stop occurrence
 
