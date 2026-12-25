@@ -655,6 +655,44 @@ server with ETag and Last-Modified headers):
   startup across two different days (the date was seeded), and visual review
   with a screenshot (UI automation tree only).
 
+## Installation (end users)
+
+This app is shipped as an MSIX package. You do not need administrator rights
+to install or run it.
+
+Option A - Microsoft Store (recommended)
+- Install from the Microsoft Store when available. The Store handles updates.
+
+Option B - Sideload the MSIX from a GitHub release
+1. Download the `.msix` file from the GitHub Releases page.
+2. If Windows blocks it, enable Developer mode: Settings > System > For developers > Developer Mode.
+3. Double-click the `.msix` file and click Install.
+4. The app appears in the Start menu as "Aurora Download Manager".
+
+Option C - Build from source
+- See "Build and run" below. You need the .NET 10 SDK and the WinApp CLI.
+
+The installer is per-user. It does not change system-wide settings and does not
+require elevation.
+
+## Administrator privileges
+
+No. Aurora Download Manager runs at normal user level. Installing the MSIX is
+per-user and does not need an administrator. The only operations that touch the
+system are optional and off by default: "Start with Windows" (writes a
+per-user Run registry value) and the Task Scheduler option (creates a task in
+your user task folder). Neither requires elevation.
+
+## License
+
+This project is released under the MIT License. See [LICENSE](LICENSE).
+
+## Icon
+
+The app icon is stored in `Assets/AppIcon.ico` and the logo PNGs. If you want a
+custom icon, replace those files and rebuild. (Icon generation was not automated
+in this repository.)
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
