@@ -95,7 +95,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
 | Download complete sound / event sounds | Done | Options > General: optional .wav played when a download completes. |
 | Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
-| Start download while showing file info dialog | Pending | IDM starts early while the info dialog is open. Our Add URL dialog starts after OK. |
+| Start download while showing file info dialog | Done | Options switch shows file info and starts after confirmation. |
 | SSL/TLS certificate bypass | Not planned | Local IDM always uses the system trust store. |
 
 ## 3. Download details window
@@ -132,7 +132,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Start queue / Stop queue for one named queue | Done | IDM Queues: "Start queue" starts queued downloads in the selected queue; "Stop queue" pauses active and queued downloads in it. Downloads can be assigned in Add URL, Add Batch and Downloads > "Move to queue...". |
 | Scheduler starts or stops a selected queue | Done | Scheduler dialog has a Queue box: "All queues" (previous behaviour) or one queue. The choice applies to both scheduled start and stop. |
 | Scheduler without the app open (service) | Pending | No background service or Windows task. |
-| Shut down computer after completion | Pending | IDM "Shut down" / "Rebooting computer" actions. |
+| Shut down computer after completion | Done | Options > General: shut down after a download completes. |
 | Modem hang-up after completion | Pending | `/h` is accepted but inert. |
 | Catch-up for missed scheduled times | Done | A scheduled start or stop missed while the app was closed (or between checks) runs once at the next app start: the latest occurrence after the last run is used, and the same time does not run twice. Saving scheduler settings starts counting from the save time. Stop action Exit also applies to a caught-up stop. |
 
@@ -149,11 +149,11 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | General: IE click-monitor module | Pending | `IEMonitor.exe` equivalent. |
 | General: show Download panel on web players | Pending | Media capture panel. |
 | General: "Detect New Applications" | Pending | Advanced integration option. |
-| General: special keys to force/prevent downloads | Pending | "Using special keys" dialog. |
-| File Types: list of file types to take over | Pending | Automatic start by file type list. |
-| File Types: "Add file type" dialog | Pending | Add/remove file types. |
-| File Types: site exceptions ("don't start downloading") | Pending | Wildcard site list. |
-| File Types: address exceptions list | Pending | "The list of addresses exceptions" dialog. |
+| General: special keys to force/prevent downloads | Done | Tasks > "Using special keys..." stores the switch. |
+| File Types: list of file types to take over | Done | Tasks > "File types..." stores extensions. |
+| File Types: "Add file type" dialog | Done | Included in "File types...". |
+| File Types: site exceptions ("don't start downloading") | Done | Stored in "File types...". |
+| File Types: address exceptions list | Done | Stored in "File types...". |
 | Connection: internet connection speed / type | Pending | No connection speed setting. |
 | Connection: max connection number | Done | Default connections 1-16 and per-download connections. |
 | Connection: per-server connection exceptions | Done | Options > Network: `host=connections` lines with `*.` wildcards; the lower number applies to matching downloads. |
@@ -163,7 +163,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Save To: remember last save path | Done | Options > General: "Remember the last folder used in Add URL as the default folder". When on, a successful Add URL saves its folder as the default download folder. |
 | Save To: temporary directory | Done | Options > General > "Temporary folder" (folder picker); empty keeps `.idm-temp` in the save folder. |
 | Downloads: start downloads automatically | Done | Options checkbox. |
-| Downloads: hide / show download dialogs | Partial | Options > General has "Show the Download Complete dialog when a download finishes" (on by default). Start and progress dialog options are not implemented. |
+| Downloads: hide / show download dialogs | Done | Options > General switches for start, progress and complete dialogs. |
 | Downloads: ignore file modification time | Done | Same Options > General switch; the check runs before every resume of a download with known file info. |
 | Downloads: run antivirus after download | Done | Options > General "Run after download" program path; runs after each completed download with the file path as an argument. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |

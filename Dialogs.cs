@@ -439,6 +439,88 @@ public static partial class Dialogs
         return r == ContentDialogResult.Primary ? res : null;
     }
 
+    public static async Task<bool?> SpecialKeysAsync(Window owner, bool current)
+    {
+        CheckBox cb = new CheckBox
+        {
+            Content = "Use special keys to force or prevent automatic downloads",
+            IsChecked = current,
+        };
+        StackPanel panel = new StackPanel { Spacing = 10, MinWidth = 420 };
+        panel.Children.Add(cb);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "When on, holding Shift while clicking a link prevents the download; holding Alt forces it. (Learning clone: the setting is stored; key handling is not wired to the browser.)",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        ContentDialog d = MakeDialog(owner, "Using special keys", "OK");
+        d.Content = panel;
+        ContentDialogResult r = await d.ShowAsync();
+        if (r != ContentDialogResult.Primary) return null;
+        return cb.IsChecked == true;
+    }
+
+    public sealed class FileTypesResult
+    {
+        public string FileTypes, Sites, Addresses;
+    }
+
+    public static async Task<FileTypesResult> FileTypesAsync(Window owner, string fileTypes, string sites, string addresses)
+    {
+        TextBox tbTypes = new TextBox
+        {
+            Text = fileTypes ?? "",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 90,
+            PlaceholderText = "zip\nmp3\nexe",
+        };
+        TextBox tbSites = new TextBox
+        {
+            Text = sites ?? "",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 70,
+            PlaceholderText = "*.example.com",
+        };
+        TextBox tbAddr = new TextBox
+        {
+            Text = addresses ?? "",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 70,
+            PlaceholderText = "http://example.com/*",
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(tbTypes, ScrollBarVisibility.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(tbSites, ScrollBarVisibility.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(tbAddr, ScrollBarVisibility.Auto);
+
+        StackPanel panel = new StackPanel { Spacing = 10, MinWidth = 460 };
+        panel.Children.Add(new TextBlock { Text = "File types to take over (one extension per line):", FontSize = 13, Foreground = AppTheme.NeutralTextBrush });
+        panel.Children.Add(tbTypes);
+        panel.Children.Add(new TextBlock { Text = "Site exceptions (do not start downloading, one per line):", FontSize = 13, Foreground = AppTheme.NeutralTextBrush });
+        panel.Children.Add(tbSites);
+        panel.Children.Add(new TextBlock { Text = "Address exceptions (one per line):", FontSize = 13, Foreground = AppTheme.NeutralTextBrush });
+        panel.Children.Add(tbAddr);
+
+        ContentDialog d = MakeDialog(owner, "File types", "Save");
+        d.Content = panel;
+        FileTypesResult res = null;
+        d.PrimaryButtonClick += (s, args) =>
+        {
+            res = new FileTypesResult
+            {
+                FileTypes = (tbTypes.Text ?? "").Trim(),
+                Sites = (tbSites.Text ?? "").Trim(),
+                Addresses = (tbAddr.Text ?? "").Trim(),
+            };
+        };
+        ContentDialogResult r = await d.ShowAsync();
+        return r == ContentDialogResult.Primary ? res : null;
+    }
+
     public static async Task AboutAsync(Window owner)
     {
         StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 400 };

@@ -16,7 +16,9 @@ public sealed class OptionsResult
     public bool RememberLastSavePath;
     public int Connections;
     public bool StartAutomatically, Clipboard, ShowCompleteDialog;
+    public bool ShowStartDialog, ShowProgressDialog;
     public bool StartWithWindows;
+    public bool ShutdownAfterComplete;
     public string CompleteSoundFile;
     public string TrayIconStyle;
     public bool IgnoreFileModification, ShowTipOfDay;
@@ -66,10 +68,25 @@ public static partial class Dialogs
             Content = "Show the Download Complete dialog when a download finishes",
             IsChecked = state.ShowCompleteDialog,
         };
+        CheckBox cbStartDialog = new CheckBox
+        {
+            Content = "Show the file info dialog when adding a download",
+            IsChecked = state.ShowStartDialog,
+        };
+        CheckBox cbProgressDialog = new CheckBox
+        {
+            Content = "Open the details window for new downloads",
+            IsChecked = state.ShowProgressDialog,
+        };
         CheckBox cbStartWindows = new CheckBox
         {
             Content = "Start Local IDM with Windows",
             IsChecked = state.StartWithWindows,
+        };
+        CheckBox cbShutdown = new CheckBox
+        {
+            Content = "Shut down the computer after a download completes",
+            IsChecked = state.ShutdownAfterComplete,
         };
         TextBox tbSound = new TextBox
         {
@@ -260,7 +277,10 @@ public static partial class Dialogs
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
         general.Children.Add(cbComplete);
+        general.Children.Add(cbStartDialog);
+        general.Children.Add(cbProgressDialog);
         general.Children.Add(cbStartWindows);
+        general.Children.Add(cbShutdown);
         general.Children.Add(Row("Complete sound:", FileRow(owner, tbSound)));
         general.Children.Add(new TextBlock { Text = "Optional .wav file played when a download completes. Leave empty to turn the sound off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(Row("Tray icon style:", cbTray));
@@ -448,7 +468,10 @@ public static partial class Dialogs
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
                 ShowCompleteDialog = cbComplete.IsChecked == true,
+                ShowStartDialog = cbStartDialog.IsChecked == true,
+                ShowProgressDialog = cbProgressDialog.IsChecked == true,
                 StartWithWindows = cbStartWindows.IsChecked == true,
+                ShutdownAfterComplete = cbShutdown.IsChecked == true,
                 CompleteSoundFile = (tbSound.Text ?? "").Trim(),
                 TrayIconStyle = (cbTray.SelectedItem as ComboBoxItem)?.Tag as string ?? "3d",
                 IgnoreFileModification = cbIgnoreMod.IsChecked == true,

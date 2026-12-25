@@ -93,8 +93,17 @@ namespace LocalIDM
         public string TempDir = "";                 // empty = .idm-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
+        public bool ShowStartDialog = true;      // show the file info dialog when adding a download
+        public bool ShowProgressDialog = true;   // open the details window for new downloads
         public string CompleteSoundFile = "";    // sound played when a download completes
         public bool StartWithWindows = false;   // start Local IDM with Windows
+        public bool UseSpecialKeys = false;     // use special keys to force/prevent automatic downloads
+        public bool ShutdownAfterComplete = false; // shut down the computer after a download completes
+
+        // File types to take over (one extension per line, e.g. zip, mp3).
+        public string FileTypes = "";
+        public string FileTypeSites = "";      // site exceptions, one per line
+        public string FileTypeAddresses = "";  // address exceptions, one per line
         public string TrayIconStyle = "3d";     // 3d, classic, hidden
         public bool DropTargetEnabled = false;  // show the floating drop target window
         public List<CookieEntry> Cookies = new List<CookieEntry>();

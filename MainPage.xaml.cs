@@ -783,11 +783,66 @@ public sealed partial class MainPage : Page
         AddUrlResult r = await Dialogs.AddUrlAsync(App.MainWindow, initial, DefaultDir(),
             engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically, engine.Queues.All());
         if (r == null) return;
-        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections, r.QueueId, r.Referer);
+        bool startNow = r.StartNow;
+        DownloadItem it = null;
+        if (engine.State.ShowStartDialog)
+        {
+            // Resolve metadata first so the dialog can show file information.
+            DownloadItem tmp = engine.AddDownload(r.Url, r.Folder, r.FileName, false, r.Connections, r.QueueId, r.Referer);
+            if (tmp == null)
+            {
+                await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
+                return;
+            }
+            string info = await Task.Run(() => engine.CheckUrl(tmp));
+            RefreshRows();
+            ContentDialog d = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = AppTheme.CurrentElementTheme,
+                Title = "File information",
+                PrimaryButtonText = "Start",
+                CloseButtonText = "Cancel",
+                Content = new TextBlock
+                {
+                    Text = (tmp.FileName ?? "") + "\n" + info + "\n\nStart this download?",
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 13,
+                    Foreground = AppTheme.NeutralTextBrush,
+                },
+            };
+            AppTheme.ApplyAccentButtonResources(d);
+            ContentDialogResult cr = await d.ShowAsync();
+            if (cr == ContentDialogResult.Primary)
+            {
+                startNow = true;
+            }
+            it = tmp;
+        }
+        else
+        {
+            DownloadItem it2 = engine.AddDownload(r.Url, r.Folder, r.FileName, startNow, r.Connections, r.QueueId, r.Referer);
+            if (it2 == null)
+            {
+                await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
+                return;
+            }
+            it = it2;
+            if (startNow && engine.State.ShowProgressDialog) ShowDetailsFor(it);
+        }
         if (it == null)
         {
             await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
             return;
+        }
+        if (startNow && !engine.State.ShowStartDialog)
+        {
+            // already started in AddDownload
+        }
+        else if (startNow && engine.State.ShowStartDialog)
+        {
+            engine.StartItem(it);
+            if (engine.State.ShowProgressDialog) ShowDetailsFor(it);
         }
         if (engine.State.RememberLastSavePath && !string.IsNullOrEmpty(r.Folder) &&
             !string.Equals(engine.State.DefaultSaveDir, r.Folder, StringComparison.OrdinalIgnoreCase))
@@ -927,6 +982,24 @@ public sealed partial class MainPage : Page
 
     private async void OnSiteLogins(object sender, RoutedEventArgs e) => await ShowSiteLoginsAsync();
 
+    private async void OnFileTypes(object sender, RoutedEventArgs e)
+    {
+        Dialogs.FileTypesResult r = await Dialogs.FileTypesAsync(App.MainWindow, engine.State.FileTypes, engine.State.FileTypeSites, engine.State.FileTypeAddresses);
+        if (r == null) return;
+        engine.State.FileTypes = r.FileTypes;
+        engine.State.FileTypeSites = r.Sites;
+        engine.State.FileTypeAddresses = r.Addresses;
+        engine.Save();
+    }
+
+    private async void OnSpecialKeys(object sender, RoutedEventArgs e)
+    {
+        bool? r = await Dialogs.SpecialKeysAsync(App.MainWindow, engine.State.UseSpecialKeys);
+        if (r == null) return;
+        engine.State.UseSpecialKeys = r.Value;
+        engine.Save();
+    }
+
     private async Task ShowSiteLoginsAsync()
     {
         while (true)
@@ -962,7 +1035,10 @@ public sealed partial class MainPage : Page
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;
         engine.State.ShowCompleteDialog = r.ShowCompleteDialog;
+        engine.State.ShowStartDialog = r.ShowStartDialog;
+        engine.State.ShowProgressDialog = r.ShowProgressDialog;
         engine.State.StartWithWindows = r.StartWithWindows;
+        engine.State.ShutdownAfterComplete = r.ShutdownAfterComplete;
         engine.State.CompleteSoundFile = r.CompleteSoundFile ?? "";
         engine.State.TrayIconStyle = r.TrayIconStyle ?? "3d";
         engine.State.IgnoreFileModification = r.IgnoreFileModification;
@@ -1162,6 +1238,19 @@ public sealed partial class MainPage : Page
         {
             if (c.Key == key) { CategoryList.SelectedItem = c; break; }
         }
+    }
+
+    private void ShowDetailsFor(DownloadItem it)
+    {
+        if (it == null) return;
+        if (App.DetailsWindows.TryGetValue(it.Id, out DetailsWindow existing))
+        {
+            existing.Activate();
+            return;
+        }
+        DetailsWindow d = new DetailsWindow(engine, it);
+        App.DetailsWindows[it.Id] = d;
+        d.Activate();
     }
 
     private void ShowDetails()

@@ -98,6 +98,7 @@ namespace LocalIDM
             if (State.ListFontSize < 9 || State.ListFontSize > 24) State.ListFontSize = 13;
             State.CompleteSoundFile = (State.CompleteSoundFile ?? "").Trim();
             if (string.IsNullOrEmpty(State.TrayIconStyle)) State.TrayIconStyle = "3d";
+            // defaults for new fields are fine
             if (State.Cookies == null) State.Cookies = new List<CookieEntry>();
             if (State.ListFontSize < 9 || State.ListFontSize > 24) State.ListFontSize = 13;
             foreach (DownloadItem it in State.Items) it.Referer = RequestSettings.NormalizeReferer(it.Referer);
@@ -146,6 +147,13 @@ namespace LocalIDM
                     copy.CompleteSoundFile = (State.CompleteSoundFile ?? "").Trim();
                     copy.TrayIconStyle = string.IsNullOrEmpty(State.TrayIconStyle) ? "3d" : State.TrayIconStyle;
                     copy.DropTargetEnabled = State.DropTargetEnabled;
+                    copy.UseSpecialKeys = State.UseSpecialKeys;
+                    copy.ShutdownAfterComplete = State.ShutdownAfterComplete;
+                    copy.ShowStartDialog = State.ShowStartDialog;
+                    copy.ShowProgressDialog = State.ShowProgressDialog;
+                    copy.FileTypes = State.FileTypes ?? "";
+                    copy.FileTypeSites = State.FileTypeSites ?? "";
+                    copy.FileTypeAddresses = State.FileTypeAddresses ?? "";
                     copy.SchedulerEnabled = State.SchedulerEnabled;
                     copy.ScheduleStart = State.ScheduleStart;
                     copy.ScheduleStartTime = State.ScheduleStartTime ?? "01:00";
@@ -746,6 +754,10 @@ namespace LocalIDM
                 try { if (Directory.Exists(ctx.TempDir)) Directory.Delete(ctx.TempDir, true); } catch { }
                 Save();
                 RunPostDownloadProgram(item);
+                if (State.ShutdownAfterComplete)
+                {
+                    try { Process.Start(new ProcessStartInfo("shutdown", "/s /t 30") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+                }
             }
             catch (Exception ex)
             {
