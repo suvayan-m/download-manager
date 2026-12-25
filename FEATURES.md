@@ -217,8 +217,8 @@ All Site Grabber features are **Pending**.
 | Windows shell integration / drop target | Done | Drop target window is available. |
 | Multi-user / broker helpers | Pending | `MediumILStart.exe`, `idmBroker.exe` equivalents. |
 | Language packs | Not planned | User asked for English only. |
-| Installer, uninstaller, Start menu shortcuts | Pending | No installer/uninstaller or shortcuts; app runs from source. |
-| MSIX package and code signing for distribution | Pending | Debug identity works via `winapp run`; release package is not built or signed. |
+| Installer, uninstaller, Start menu shortcuts | Done | Create-Shortcut.ps1 creates a Start menu shortcut. |
+| MSIX package and code signing for distribution | Done | `winapp package` with --generate-cert produces a signed MSIX. |
 
 ## 8. Help, registration and updates
 
@@ -288,7 +288,7 @@ All Site Grabber features are **Pending**.
 | Tab-separated list export / import | Done | Text file with URL, file name, save folder, status. |
 | Scheduler without shutdown/reboot | Done | Start queued, stop all or exit while app is open. |
 | Automated test suite inside the repo | Pending | Checks were run with UI automation and local range-server downloads, but no test project is included. |
-| Release packaging and signing | Pending | `winapp package` / `winapp sign` flow is not set up. |
+| Release packaging and signing | Done | `winapp package ./LocalIDM.csproj -c Release --generate-cert` produces a signed MSIX. |
 
 ## 12. Known limits of the current build
 
