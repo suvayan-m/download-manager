@@ -72,15 +72,15 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | XML state persistence | Done | State saved in `%LOCALAPPDATA%\LocalIDM\data\state.xml`; `LOCALIDM_STATE` overrides the path. |
 | Metadata resolution | Done | File size, file name and Range support detected before download. |
 | Automatic redirects | Done | HTTP redirects followed automatically. |
-| Fixed browser User-Agent | Done | Built-in browser-style User-Agent string. |
-| Selectable / custom User-Agent | Pending | IDM setting to choose or edit User-Agent. |
+| Fixed browser User-Agent | Done | Built-in Chrome User-Agent is the default. |
+| Selectable / custom User-Agent | Done | Options > Network: Preset (Chrome, Edge, Firefox) or custom User-Agent text (one line, up to 512 characters). An empty value uses the default Chrome User-Agent. Used for metadata and every segment request. |
 | Dynamic segmentation | Pending | IDM splits the largest segment and reuses finished connections. Local IDM uses a fixed segment plan. |
-| Connection / read timeouts settings | Pending | Timeouts are fixed (30 s); no Options setting. |
+| Connection / read timeouts settings | Done | Options > Network: connect timeout and read timeout, each 1-600 seconds (defaults 30 s and 60 s). Used for metadata and segment requests. |
 | Update / test URLs before download | Pending | No URL refresh or freshness check. |
 | FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
 | Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
-| Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. |
-| Proxy exceptions list | Pending | No per-host bypass list. |
+| Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. Proxy exceptions apply to metadata and segment requests. |
+| Proxy exceptions list | Done | Options > Proxy: one host or URL pattern per line, `*` wildcard, up to 100 lines and 256 characters per line. Matching requests connect directly and skip the configured manual proxy. |
 | Auto-detect proxy from Internet Explorer / "Find" | Pending | Proxy must be entered manually. |
 | Site logins / authentication | Done | Tasks > "Site Logins..." stores URL prefix + user name + password. The longest matching prefix is used for metadata and every segment request through normal HTTP authentication (Basic/Digest/NTLM challenges). Passwords are stored in local `state.xml` in plain text. |
 | Cookies | Pending | No cookie storage or cookie options. |
@@ -139,7 +139,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 ## 5. Options and settings
 
 IDM has nine Options tabs. Local IDM has an Options dialog with Appearance,
-General, Speed Limiter and Proxy sections.
+General, Network, Speed Limiter and Proxy sections.
 
 | IDM tab / setting | Status | Notes |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ General, Speed Limiter and Proxy sections.
 | Downloads: ignore file modification time | Pending | No resume option for changed file times. |
 | Downloads: run antivirus after download | Pending | No program-to-run setting. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
-| Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Pending | Not implemented. |
+| Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Partial | Exceptions list is in Options > Proxy. "Find" from IE/Netscape and PASV are not implemented. |
 | Site Logins | Done | "Site Logins" dialog lists site address + user name with Add login..., Edit... and Delete login. The "Site login" editor checks the http/https address, query/fragment, user name and duplicate address. |
 | Dial-Up | Pending | Phone book connection, user name, password, redials, interval. |
 | Sounds | Pending | Sound file per download event, browse, test. |
@@ -304,8 +304,12 @@ All Site Grabber features are **Pending**.
 - Clipboard monitor adds only the first new URL found on the clipboard.
 - The empty `.idm-temp` folder can remain in the save folder after downloads.
 - The proxy user name and password are stored in `state.xml` as plain text.
-  Only one manual HTTP proxy is supported; there is no bypass list or proxy
-  auto-detection.
+  Only one manual HTTP proxy is supported; there is no proxy auto-detection.
+  Proxy exceptions use `*` wildcards on host names or full URLs (up to 100
+  lines, 256 characters each) and apply only when the manual proxy is on.
+- Request settings: the User-Agent is one line (maximum 512 characters; empty
+  uses the default Chrome value). Connect and read timeouts are 1 to 600
+  seconds. These settings apply to metadata and segment requests.
 - Site login passwords are also stored in `state.xml` as plain text. Site
   logins work with servers that send an HTTP authentication challenge; there is
   no in-app web form login and no cookie storage yet. A site address is used as

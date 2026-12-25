@@ -97,5 +97,11 @@ namespace LocalIDM
         public string ProxyUser = "";
         public string ProxyPassword = "";
         public bool ProxyBypassLocal = true;
+
+        // Request settings: custom User-Agent, timeouts (seconds), proxy exceptions.
+        public string UserAgent = "";          // empty = built-in default
+        public int ConnectTimeoutSeconds = 30;
+        public int ReadTimeoutSeconds = 60;
+        public string ProxyExceptions = "";    // one host or URL pattern per line
     }
 }

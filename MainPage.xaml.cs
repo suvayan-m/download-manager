@@ -787,6 +787,10 @@ public sealed partial class MainPage : Page
         engine.State.ProxyUser = r.ProxyUser ?? "";
         engine.State.ProxyPassword = r.ProxyPassword ?? "";
         engine.State.ProxyBypassLocal = r.ProxyBypassLocal;
+        engine.State.UserAgent = r.UserAgent ?? RequestSettings.DefaultUserAgent;
+        engine.State.ConnectTimeoutSeconds = r.ConnectTimeoutSeconds;
+        engine.State.ReadTimeoutSeconds = r.ReadTimeoutSeconds;
+        engine.State.ProxyExceptions = r.ProxyExceptions ?? "";
         MiClipboard.IsChecked = engine.State.ClipboardMonitor;
         engine.Save();
         if (oldTheme != engine.State.Theme || oldAccent != engine.State.Accent)

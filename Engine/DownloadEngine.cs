@@ -11,8 +11,7 @@ namespace LocalIDM
 {
     public class DownloadEngine
     {
-        public const string UserAgent =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+        public const string UserAgent = RequestSettings.DefaultUserAgent;
 
         public readonly object Sync = new object();
         public AppState State = new AppState();
@@ -74,6 +73,7 @@ namespace LocalIDM
             }
             QueueService.Normalize(State);
             SiteLoginService.Normalize(State);
+            RequestSettings.Normalize(State);
         }
 
         public void Save()
@@ -86,6 +86,7 @@ namespace LocalIDM
                 {
                     QueueService.Normalize(State);
                     SiteLoginService.Normalize(State);
+                    RequestSettings.Normalize(State);
                     foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
                     AppState copy = new AppState();
                     copy.SpeedLimitKBps = State.SpeedLimitKBps;
@@ -128,6 +129,10 @@ namespace LocalIDM
                     copy.ProxyUser = State.ProxyUser ?? "";
                     copy.ProxyPassword = State.ProxyPassword ?? "";
                     copy.ProxyBypassLocal = State.ProxyBypassLocal;
+                    copy.UserAgent = State.UserAgent ?? RequestSettings.DefaultUserAgent;
+                    copy.ConnectTimeoutSeconds = State.ConnectTimeoutSeconds;
+                    copy.ReadTimeoutSeconds = State.ReadTimeoutSeconds;
+                    copy.ProxyExceptions = State.ProxyExceptions ?? "";
                     copy.Items = new List<DownloadItem>(State.Items);
                     string tmp = StatePath + ".tmp";
                     using (FileStream fs = File.Create(tmp))
@@ -590,17 +595,19 @@ namespace LocalIDM
             string pass = s.ProxyPassword ?? "";
             if (user.Length > 0 || pass.Length > 0)
                 proxy.Credentials = new NetworkCredential(user, pass);
+            string[] exceptions = RequestSettings.ParseProxyExceptions(s.ProxyExceptions);
+            if (exceptions.Length > 0) return new ExceptionBypassProxy(proxy, exceptions);
             return proxy;
         }
 
-        private HttpWebRequest CreateRequest(string url, int timeoutMs, int readWriteTimeoutMs)
+        private HttpWebRequest CreateRequest(string url)
         {
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "GET";
-            req.UserAgent = UserAgent;
+            req.UserAgent = RequestSettings.ResolveUserAgent(State.UserAgent);
             req.AllowAutoRedirect = true;
-            req.Timeout = timeoutMs;
-            req.ReadWriteTimeout = readWriteTimeoutMs;
+            req.Timeout = RequestSettings.ConnectTimeoutMs(State);
+            req.ReadWriteTimeout = RequestSettings.ReadTimeoutMs(State);
             IWebProxy proxy = BuildProxy();
             if (proxy != null) req.Proxy = proxy;
             NetworkCredential siteLogin;
@@ -611,7 +618,7 @@ namespace LocalIDM
 
         private void ResolveMeta(DownloadItem item)
         {
-            HttpWebRequest req = CreateRequest(item.Url, 30000, 30000);
+            HttpWebRequest req = CreateRequest(item.Url);
             req.AddRange(0, 0);
 
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
@@ -729,7 +736,7 @@ namespace LocalIDM
             long segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
             if (segLen >= 0 && seg.Done >= segLen) return;
 
-            HttpWebRequest req = CreateRequest(item.Url, 30000, 60000);
+            HttpWebRequest req = CreateRequest(item.Url);
             if (item.RangeSupported)
             {
                 req.AddRange(seg.Start + seg.Done, seg.End);

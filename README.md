@@ -75,15 +75,27 @@ Full status of every implemented, partial and pending feature:
   the login with the longest matching prefix for metadata and all segment
   requests. Delete login removes an entry. Passwords are masked in the editor
   and stored in the local `state.xml` file in plain text.
+- **Request settings:** Options > Network has a User-Agent preset (Chrome on
+  Windows, Microsoft Edge on Windows, Firefox on Windows) or custom text. An
+  empty value uses the default Chrome User-Agent; the text is limited to one
+  line and 512 characters. Connect timeout and read timeout are 1-600 seconds
+  (defaults 30 s and 60 s). Metadata and segment requests use the saved
+  User-Agent and timeouts.
 - **Options:** appearance (theme and accent colour), default download folder,
   default connections (1-16), start downloads automatically, clipboard monitor,
-  speed limiter in KB/s, and proxy settings. The Options content scrolls when
-  the window is short.
+  network settings (User-Agent preset/custom text, connect/read timeouts),
+  speed limiter in KB/s, and proxy settings with proxy exceptions. The Options
+  dialog is in `Dialogs/OptionsDialog.cs` and its content scrolls when the
+  window is short.
 - **Proxy:** Options > Proxy has "Use a proxy server", proxy host, port, optional
-  user name and password (Basic proxy authentication), and "Do not use the proxy
-  for local addresses". The host is checked when the proxy is on. Settings are
-  saved in `state.xml` and used for metadata and download requests. When the
-  proxy is off, requests use the normal system default.
+  user name and password (Basic proxy authentication), "Do not use the proxy for
+  local addresses", and a proxy exceptions list (one host or URL pattern per
+  line, `*` wildcard, up to 100 lines and 256 characters per line). Host
+  patterns match the host name; patterns with `://` or `/` match the full URL.
+  Matching requests connect directly and skip the proxy. The host is checked
+  when the proxy is on. Settings are saved in `state.xml` and used for metadata
+  and download requests. When the proxy is off, requests use the normal system
+  default.
 - **Appearance:** theme choice (Use Windows setting, Light, Dark) and accent
   colour choice (System accent, Blue, Teal, Green, Purple, Magenta, Orange, Red,
   Slate). The choice is saved in `state.xml`. After OK, the accent is applied to
@@ -153,9 +165,10 @@ Both `-x` and `/x` forms are accepted.
 ## Data
 
 - State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list, queues,
-  queue ids, scheduler queue choice, site logins and settings, including proxy
-  and site login passwords in plain text). Set the environment variable
-  `LOCALIDM_STATE` to use another file (used for tests).
+  queue ids, scheduler queue choice, site logins, User-Agent, connect/read
+  timeouts, proxy exceptions and other settings, including proxy and site login
+  passwords in plain text). Set the environment variable `LOCALIDM_STATE` to
+  use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
   stay.
@@ -170,7 +183,8 @@ MainWindow.xaml(.cs)          window, custom title bar, frame host
 MainPage.xaml(.cs)            main UI: menu, toolbar, categories, list, status, actions
 DetailsWindow.xaml(.cs)       details window host (frame + page)
 DetailsPage.xaml(.cs)         details content: header, cards, connections, buttons
-Dialogs.cs                    Add URL, Batch, Speed Limiter, Find, Options and About dialogs
+Dialogs.cs                    Add URL, Batch, Speed Limiter, Find and About dialogs
+Dialogs/OptionsDialog.cs      Options dialog (Appearance, General, Network, Speed Limiter, Proxy)
 Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
 Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
 Dialogs/SchedulerDialog.cs    Scheduler dialog
@@ -181,6 +195,7 @@ Engine/Models.cs              DownloadItem, Segment, DownloadQueue, SiteLogin, A
 Engine/DownloadEngine.cs      download engine, parts, resume, merge, XML save
 Engine/QueueService.cs        queue rules: validation, assignment, start/stop, delete
 Engine/SiteLoginService.cs    site login rules: prefix validation and longest-prefix matching
+Engine/RequestSettings.cs     User-Agent, timeout and proxy exception rules + bypass proxy wrapper
 Services/SchedulerService.cs  scheduler rules and selected-queue actions
 FEATURES.md                   complete completed / partial / pending feature checklist
 docs/images/                  screenshots used in this README
@@ -272,8 +287,9 @@ Proxy checks (UI automation and local test servers):
 - Local test proxy with Basic authentication: the proxy replied with 407, then
   accepted authenticated requests; the download completed, `winapp run` exited
   with code 0 and SHA-256 matched the source.
-- Not tested: HTTPS through a proxy, a real external proxy, and proxy
-  exceptions or auto-detection (not implemented).
+- Not tested in that proxy pass: HTTPS through a proxy, a real external proxy,
+  and automatic proxy detection (not implemented). Proxy exceptions are checked
+  below.
 
 Confirm remove checks (UI automation):
 
@@ -349,6 +365,41 @@ Site login checks (UI automation and a local HTTP server with Basic auth):
 - Not checked: HTTPS sites, Digest/NTLM sites, site logins together with a
   proxy, and cookie-based logins (cookies are not implemented).
 
+Request settings checks (UI automation and local HTTP servers):
+
+- Options dialog: with a seeded state, the Network section showed the default
+  Chrome User-Agent, connect timeout 30 and read timeout 60; Proxy exceptions
+  showed `old.example.com`.
+- User-Agent preset: choosing "Firefox on Windows" changed the User-Agent box to
+  `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101
+  Firefox/121.0`. The text was then changed to `LocalIDM-UI-Agent/1.0`.
+- Timeouts and exceptions: set connect timeout 12 and read timeout 34. A
+  300-character proxy exception showed "Each proxy exception must be 256
+  characters or less." and the dialog stayed open. A valid list with a blank
+  line and `127.0.0.1` / `*.example.com` was saved as two lines. `state.xml`
+  stored the custom User-Agent, timeouts 12/34 and the two exceptions.
+- Saved User-Agent in a download: a headless download with the UI-saved state
+  sent `User-Agent: LocalIDM-UI-Agent/1.0` for the metadata request and all
+  range requests; the 1 MiB file matched the source SHA-256.
+- Connect timeout: a local Range server delayed headers by 2.5 s. With connect
+  timeout 1 s the download ended in `Error` with "The operation has timed out.";
+  with 10 s it completed and matched the source.
+- Read timeout: a local Range server sent headers at once and delayed the body
+  by 2.5 s. With read timeout 1 s the download ended in `Error` (transport
+  connection timeout); with 10 s it completed and matched the source.
+- Proxy exceptions (local forwarding proxy + Range server, "Do not use the
+  proxy for local addresses" off): exception `127.0.0.1` downloaded from
+  `http://127.0.0.1:8796/file.bin` directly (0 proxy requests), completed and
+  matched the source; exception `*.example.test` used the proxy (5 requests),
+  completed and matched. For `http://bypass-test.invalid/file.bin`, exception
+  `*.invalid` connected directly and failed with "No such host is known"
+  (0 proxy requests); nonmatching `*.example.test` used the proxy (5 requests),
+  completed and matched.
+- Not checked: full URL pattern exceptions (`http://example.com/*`), HTTPS
+  through a proxy, a real external proxy, and timeout values near the 600 s
+  limit. The Options dialog was checked through the UI automation tree, not
+  reviewed visually with a screenshot.
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -356,9 +407,13 @@ feature list, compared with IDM 6.43 build 21 (main menu, help files, Options
 tabs, dialogs, command line and installer script).
 
 - HTTP and HTTPS only (no FTP download yet; `ftp://` URLs pass the address
-  check but the HTTP client cannot download them), no cookies, no proxy
-  exceptions or automatic proxy detection. Proxy and site login passwords are
-  stored in plain text in the local `state.xml` file.
+  check but the HTTP client cannot download them), no cookies, no automatic
+  proxy detection. Proxy exceptions apply only to the manual proxy; they match
+  host names or full URLs with `*` wildcards. Proxy and site login passwords
+  are stored in plain text in the local `state.xml` file.
+- Request settings: the User-Agent is one line, maximum 512 characters (empty
+  uses the default Chrome value). Connect and read timeouts are 1 to 600
+  seconds.
 - Site logins work with HTTP authentication challenges (Basic, Digest or NTLM
   as offered by the server). There is no in-app web form login. The site address
   is a folder prefix and matching is case-insensitive.

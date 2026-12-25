@@ -1,0 +1,288 @@
+#nullable disable
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace LocalIDM;
+
+public sealed class OptionsResult
+{
+    public string Folder;
+    public int Connections;
+    public bool StartAutomatically, Clipboard;
+    public int SpeedLimit;
+    public string Theme, Accent;
+    public bool UseProxy, ProxyBypassLocal;
+    public string ProxyHost, ProxyUser, ProxyPassword;
+    public int ProxyPort;
+    public string UserAgent;
+    public int ConnectTimeoutSeconds, ReadTimeoutSeconds;
+    public string ProxyExceptions;
+}
+
+// Options dialog, separated from the other dialogs.
+public static partial class Dialogs
+{
+    public static async Task<OptionsResult> OptionsAsync(Window owner, AppState state, string currentDir)
+    {
+        TextBox tbFolder = new TextBox
+        {
+            Text = string.IsNullOrEmpty(state.DefaultSaveDir) ? currentDir : state.DefaultSaveDir,
+        };
+        NumberBox nbConn = IntBox(state.DefaultConnections, 1, 16);
+        CheckBox cbStart = new CheckBox
+        {
+            Content = "Start downloads automatically when they are added",
+            IsChecked = state.StartDownloadsAutomatically,
+        };
+        CheckBox cbClip = new CheckBox
+        {
+            Content = "Monitor the clipboard for download links",
+            IsChecked = state.ClipboardMonitor,
+        };
+        NumberBox nbLimit = IntBox(state.SpeedLimitKBps, 0, 1048576);
+
+        // Network: User-Agent presets/custom value and connect/read timeouts.
+        string currentUa = RequestSettings.ResolveUserAgent(state.UserAgent);
+        TextBox tbUserAgent = new TextBox
+        {
+            Text = currentUa,
+            MaxLength = RequestSettings.MaxUserAgentLength,
+            Width = 420,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        ComboBox cbUaPreset = new ComboBox { MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        ComboBoxItem customUa = new ComboBoxItem { Content = "Custom", Tag = "" };
+        ComboBoxItem selectedUa = customUa;
+        foreach (UserAgentPreset preset in RequestSettings.Presets())
+        {
+            ComboBoxItem item = new ComboBoxItem { Content = preset.Name, Tag = preset.Value };
+            cbUaPreset.Items.Add(item);
+            if (string.Equals(currentUa, preset.Value, StringComparison.Ordinal)) selectedUa = item;
+        }
+        cbUaPreset.Items.Add(customUa);
+        cbUaPreset.SelectedItem = selectedUa;
+        cbUaPreset.SelectionChanged += (s, e) =>
+        {
+            string value = (cbUaPreset.SelectedItem as ComboBoxItem)?.Tag as string;
+            if (!string.IsNullOrEmpty(value)) tbUserAgent.Text = value;
+        };
+
+        NumberBox nbConnect = IntBox(state.ConnectTimeoutSeconds, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds);
+        NumberBox nbRead = IntBox(state.ReadTimeoutSeconds, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds);
+
+        StackPanel network = new StackPanel { Spacing = 10 };
+        network.Children.Add(Row("Preset:", cbUaPreset, 160));
+        network.Children.Add(Row("User-Agent:", tbUserAgent, 160));
+        network.Children.Add(Row("Connect timeout (seconds):", nbConnect, 220));
+        network.Children.Add(Row("Read timeout (seconds):", nbRead, 220));
+        network.Children.Add(new TextBlock
+        {
+            Text = "Timeouts: 1 to 600 seconds. Choose a browser preset or edit the User-Agent text. An empty User-Agent uses the default Chrome value.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        CheckBox cbUseProxy = new CheckBox { Content = "Use a proxy server", IsChecked = state.UseProxy };
+        TextBox tbProxyHost = new TextBox
+        {
+            Text = state.ProxyHost ?? "",
+            PlaceholderText = "proxy.example.com",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        NumberBox nbProxyPort = IntBox(state.ProxyPort > 0 ? state.ProxyPort : 8080, 1, 65535);
+        TextBox tbProxyUser = new TextBox
+        {
+            Text = state.ProxyUser ?? "",
+            PlaceholderText = "Optional",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        PasswordBox pbProxyPass = new PasswordBox
+        {
+            Password = state.ProxyPassword ?? "",
+            PlaceholderText = "Optional",
+            Width = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        CheckBox cbProxyBypass = new CheckBox
+        {
+            Content = "Do not use the proxy for local addresses",
+            IsChecked = state.ProxyBypassLocal,
+        };
+        TextBox tbProxyExceptions = new TextBox
+        {
+            Text = state.ProxyExceptions ?? "",
+            PlaceholderText = "*.example.com",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 70,
+        };
+        ScrollViewer.SetVerticalScrollBarVisibility(tbProxyExceptions, ScrollBarVisibility.Auto);
+
+        StackPanel proxy = new StackPanel { Spacing = 10 };
+        proxy.Children.Add(cbUseProxy);
+        proxy.Children.Add(Row("Proxy host:", tbProxyHost));
+        proxy.Children.Add(Row("Port:", nbProxyPort));
+        proxy.Children.Add(Row("User name (optional):", tbProxyUser));
+        proxy.Children.Add(Row("Password (optional):", pbProxyPass));
+        proxy.Children.Add(cbProxyBypass);
+        proxy.Children.Add(new TextBlock
+        {
+            Text = "Proxy exceptions (one host or URL pattern per line):",
+            FontSize = 13,
+            Foreground = AppTheme.NeutralTextBrush,
+        });
+        proxy.Children.Add(tbProxyExceptions);
+        proxy.Children.Add(new TextBlock
+        {
+            Text = "Host patterns match the host name, for example *.example.com or intranet.local. Full URL patterns such as http://example.com/* also work. Use * as a wildcard.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        proxy.Children.Add(new TextBlock
+        {
+            Text = "The proxy user name and password are saved in the local state.xml file.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        TextBlock error = new TextBlock
+        {
+            FontSize = 12,
+            Foreground = AppTheme.AccentTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+        };
+
+        StackPanel general = new StackPanel { Spacing = 10 };
+        general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
+        general.Children.Add(Row("Default connections:", nbConn));
+        general.Children.Add(new TextBlock { Text = "1 to 16 connections per download.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, Margin = new Thickness(0, -4, 0, 2) });
+        general.Children.Add(cbStart);
+        general.Children.Add(cbClip);
+
+        StackPanel limits = new StackPanel { Spacing = 10 };
+        limits.Children.Add(Row("Limit speed to (KB/s, 0 = unlimited):", nbLimit, 240));
+
+        // Appearance: theme and one accent colour for the whole app.
+        ComboBox cbTheme = new ComboBox { MinWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
+        int themeIdx = 0;
+        for (int i = 0; i < AppTheme.ThemeChoices.Length; i++)
+        {
+            var tc = AppTheme.ThemeChoices[i];
+            cbTheme.Items.Add(new ComboBoxItem { Content = tc.Name, Tag = tc.Key });
+            if (tc.Key == AppTheme.ThemeKey) themeIdx = i;
+        }
+        cbTheme.SelectedIndex = themeIdx;
+
+        ComboBox cbAccent = new ComboBox { MinWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
+        int accentIdx = 0;
+        List<AccentChoice> choices = AppTheme.GetAccentChoices();
+        for (int i = 0; i < choices.Count; i++)
+        {
+            AccentChoice ch = choices[i];
+            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            sp.Children.Add(new Border
+            {
+                Width = 16,
+                Height = 16,
+                CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(ch.Color),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            sp.Children.Add(new TextBlock { Text = ch.Name, VerticalAlignment = VerticalAlignment.Center });
+            cbAccent.Items.Add(new ComboBoxItem { Content = sp, Tag = ch.Key });
+            if (ch.Key == AppTheme.AccentKey) accentIdx = i;
+        }
+        cbAccent.SelectedIndex = accentIdx;
+
+        StackPanel appearance = new StackPanel { Spacing = 10 };
+        appearance.Children.Add(Row("Theme:", cbTheme));
+        appearance.Children.Add(Row("Accent colour:", cbAccent));
+
+        StackPanel panel = new StackPanel { Spacing = 12, MinWidth = 480 };
+        panel.Children.Add(new TextBlock { Text = "Appearance", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush });
+        panel.Children.Add(appearance);
+        panel.Children.Add(new TextBlock { Text = "General", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(general);
+        panel.Children.Add(new TextBlock { Text = "Network", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(network);
+        panel.Children.Add(new TextBlock { Text = "Speed Limiter", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(limits);
+        panel.Children.Add(new TextBlock { Text = "Proxy", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush, Margin = new Thickness(0, 6, 0, 0) });
+        panel.Children.Add(proxy);
+        panel.Children.Add(error);
+
+        ScrollViewer scroll = new ScrollViewer
+        {
+            Content = panel,
+            MaxHeight = 460,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0, 0, 10, 0),
+        };
+
+        ContentDialog d = MakeDialog(owner, "Options", "OK");
+        d.Content = scroll;
+        OptionsResult res = null;
+        d.PrimaryButtonClick += (s, args) =>
+        {
+            bool useProxy = cbUseProxy.IsChecked == true;
+            string proxyHost = (tbProxyHost.Text ?? "").Trim();
+            int proxyPort = ReadInt(nbProxyPort, 1, 65535);
+            if (useProxy)
+            {
+                string h = proxyHost;
+                if (h.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) h = h.Substring(7);
+                else if (h.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) h = h.Substring(8);
+                h = h.Trim().TrimEnd('/');
+                if (h.Length == 0 || !Uri.TryCreate("http://" + h + ":" + proxyPort + "/", UriKind.Absolute, out Uri _))
+                {
+                    error.Text = "Enter a valid proxy host name or IP address, for example proxy.example.com.";
+                    error.Visibility = Visibility.Visible;
+                    args.Cancel = true;
+                    return;
+                }
+            }
+            string excErr = RequestSettings.ValidateProxyExceptions(tbProxyExceptions.Text ?? "", out string proxyExceptions);
+            if (excErr != null)
+            {
+                error.Text = excErr;
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+            error.Visibility = Visibility.Collapsed;
+            res = new OptionsResult
+            {
+                Folder = (tbFolder.Text ?? "").Trim(),
+                Connections = ReadInt(nbConn, 1, 16),
+                StartAutomatically = cbStart.IsChecked == true,
+                Clipboard = cbClip.IsChecked == true,
+                SpeedLimit = ReadInt(nbLimit, 0, 1048576),
+                Theme = (cbTheme.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
+                Accent = (cbAccent.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
+                UseProxy = useProxy,
+                ProxyHost = proxyHost,
+                ProxyPort = proxyPort,
+                ProxyUser = (tbProxyUser.Text ?? "").Trim(),
+                ProxyPassword = pbProxyPass.Password ?? "",
+                ProxyBypassLocal = cbProxyBypass.IsChecked == true,
+                UserAgent = RequestSettings.NormalizeUserAgent(tbUserAgent.Text),
+                ConnectTimeoutSeconds = ReadInt(nbConnect, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds),
+                ReadTimeoutSeconds = ReadInt(nbRead, RequestSettings.MinTimeoutSeconds, RequestSettings.MaxTimeoutSeconds),
+                ProxyExceptions = proxyExceptions,
+            };
+        };
+        ContentDialogResult r = await d.ShowAsync();
+        return r == ContentDialogResult.Primary ? res : null;
+    }
+}
