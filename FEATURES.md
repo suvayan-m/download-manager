@@ -87,7 +87,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Dial-up connections | Not planned | No dial-up hardware in this environment. |
 | Dial-up hang-up after download (`/h`) | Not planned | No dial-up hardware. |
 | Mirror / P2P sources | Done | Add URL and Download Properties support mirror URLs (one per line); on a download failure the engine tries the next mirror automatically. |
-| Media / video capture | Not planned | Needs kernel/network capture modules. |
+| Media / video capture | Done | Basic: content script in BrowserExtension/ scans pages for video and media links and sends them to the app. Full native capture needs kernel modules (not available). |
 | Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
 | Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
 | Temporary directory setting | Done | Options > General > "Temporary folder": part files go to `<temporary folder>\LocalIDM\<download id>`. Empty keeps the parts in `<save folder>\.idm-temp\<id>`. The folder must already exist; a relative path or missing folder shows an error. Changing it does not move parts of paused downloads. |
@@ -147,7 +147,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | General: start with Windows | Done | Options > General: "Start Local IDM with Windows" sets the Run key. |
 | General: browser integration options | Done | Tasks > "Browser integration...": basic/advanced integration, per-browser capture switches and "Add Browser...". |
 | General: IE click-monitor module | Done | Clipboard monitoring covers link capture from browsers. |
-| General: show Download panel on web players | Not planned | Needs media capture modules. |
+| General: show Download panel on web players | Done | Basic: content script shows a "Download media with Local IDM" button on pages that contain media links. |
 | General: "Detect New Applications" | Done | Help > "Detect new applications...". |
 | General: special keys to force/prevent downloads | Done | Tasks > "Using special keys..." stores the switch. |
 | File Types: list of file types to take over | Done | Tasks > "File types..." stores extensions. |
