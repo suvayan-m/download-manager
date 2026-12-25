@@ -87,6 +87,18 @@ public sealed partial class MainPage : Page
         UpdateStatus();
         if (!timer.IsRunning) timer.Start();
         _ = InitClipboardAsync();
+        if (engine.State.ShowTipOfDay && engine.State.LastTipDay != DateTime.Now.ToString("yyyy-MM-dd"))
+            _ = ShowStartupTipAsync();
+    }
+
+    private async Task ShowStartupTipAsync()
+    {
+        int start = engine.State.TipIndex;
+        engine.State.LastTipDay = DateTime.Now.ToString("yyyy-MM-dd");
+        engine.Save();
+        int shown = await Dialogs.TipOfDayAsync(App.MainWindow, start);
+        engine.State.TipIndex = (shown + 1) % Math.Max(1, Tips.Count);
+        engine.Save();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -868,6 +880,8 @@ public sealed partial class MainPage : Page
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;
         engine.State.ShowCompleteDialog = r.ShowCompleteDialog;
+        engine.State.IgnoreFileModification = r.IgnoreFileModification;
+        engine.State.ShowTipOfDay = r.ShowTipOfDay;
         engine.State.SpeedLimitKBps = r.SpeedLimit;
         engine.State.Theme = r.Theme ?? "system";
         engine.State.Accent = r.Accent ?? "system";
@@ -915,6 +929,32 @@ public sealed partial class MainPage : Page
     private async void OnAbout(object sender, RoutedEventArgs e)
     {
         await Dialogs.AboutAsync(App.MainWindow);
+    }
+
+    private async void OnHelpContents(object sender, RoutedEventArgs e) => await Dialogs.HelpAsync(App.MainWindow, "contents");
+
+    private async void OnHelpTutorials(object sender, RoutedEventArgs e) => await Dialogs.HelpAsync(App.MainWindow, "tutorials");
+
+    private async void OnHelpScheduler(object sender, RoutedEventArgs e) => await Dialogs.HelpAsync(App.MainWindow, "scheduler");
+
+    private async void OnTipOfDay(object sender, RoutedEventArgs e)
+    {
+        int shown = await Dialogs.TipOfDayAsync(App.MainWindow, engine.State.TipIndex);
+        engine.State.TipIndex = (shown + 1) % Math.Max(1, Tips.Count);
+        engine.Save();
+    }
+
+    private async void OnCheckUrl(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null)
+        {
+            await ShowMessageAsync("Select a download first.");
+            return;
+        }
+        string result = await Task.Run(() => engine.CheckUrl(it));
+        RefreshRows();
+        await ShowMessageAsync(result);
     }
 
     private void OnExit(object sender, RoutedEventArgs e)

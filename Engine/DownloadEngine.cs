@@ -118,6 +118,10 @@ namespace LocalIDM
                     copy.TempDir = (State.TempDir ?? "").Trim();
                     copy.StartDownloadsAutomatically = State.StartDownloadsAutomatically;
                     copy.ShowCompleteDialog = State.ShowCompleteDialog;
+                    copy.IgnoreFileModification = State.IgnoreFileModification;
+                    copy.ShowTipOfDay = State.ShowTipOfDay;
+                    copy.TipIndex = State.TipIndex;
+                    copy.LastTipDay = State.LastTipDay ?? "";
                     copy.Theme = State.Theme ?? "system";
                     copy.Accent = State.Accent ?? "system";
                     copy.SortColumn = string.IsNullOrEmpty(State.SortColumn) ? "Added" : State.SortColumn;
@@ -567,6 +571,19 @@ namespace LocalIDM
                     }
                     Save();
                 }
+                else if (item.FileSize > 0 || item.Segments.Count > 0)
+                {
+                    // Freshness check before resuming: test the URL and detect a changed server file.
+                    CheckFileInfoBeforeResume(item, ctx);
+                    if (ctx.Error)
+                    {
+                        lock (Sync) { active.Remove(item.Id); }
+                        item.Status = "Error";
+                        item.Error = ctx.ErrorMessage ?? "URL check failed";
+                        Save();
+                        return;
+                    }
+                }
                 if (ctx.Stop) { FinishPaused(ctx); return; }
 
                 EnsureSegments(ctx);
@@ -716,6 +733,27 @@ namespace LocalIDM
             return req;
         }
 
+        private static long TotalFromContentRange(string cr)
+        {
+            if (string.IsNullOrEmpty(cr)) return -1;
+            int slash = cr.LastIndexOf('/');
+            if (slash < 0) return -1;
+            string tail = cr.Substring(slash + 1).Trim();
+            long parsed;
+            return long.TryParse(tail, out parsed) ? parsed : -1;
+        }
+
+        private static void RememberValidators(DownloadItem item, HttpWebResponse resp, string currentUrl)
+        {
+            item.ETag = resp.Headers["ETag"] ?? "";
+            item.LastModified = resp.Headers["Last-Modified"] ?? "";
+            if (resp.ResponseUri != null && !string.IsNullOrEmpty(resp.ResponseUri.AbsoluteUri))
+            {
+                string finalUrl = resp.ResponseUri.AbsoluteUri;
+                if (!string.Equals(finalUrl, currentUrl, StringComparison.OrdinalIgnoreCase)) item.Url = finalUrl;
+            }
+        }
+
         private void ResolveMeta(DownloadItem item)
         {
             HttpWebRequest req = CreateRequest(item.Url);
@@ -725,18 +763,7 @@ namespace LocalIDM
             {
                 if (resp.StatusCode == HttpStatusCode.PartialContent)
                 {
-                    string cr = resp.Headers["Content-Range"];
-                    long total = -1;
-                    if (!string.IsNullOrEmpty(cr))
-                    {
-                        int slash = cr.LastIndexOf('/');
-                        if (slash >= 0)
-                        {
-                            string tail = cr.Substring(slash + 1).Trim();
-                            long parsed;
-                            if (long.TryParse(tail, out parsed)) total = parsed;
-                        }
-                    }
+                    long total = TotalFromContentRange(resp.Headers["Content-Range"]);
                     item.FileSize = total;
                     item.RangeSupported = total > 0;
                 }
@@ -745,12 +772,129 @@ namespace LocalIDM
                     item.FileSize = resp.ContentLength;
                     item.RangeSupported = false;
                 }
+                RememberValidators(item, resp, item.Url);
 
                 if (string.IsNullOrEmpty(item.FileName))
                 {
                     string cd = resp.Headers["Content-Disposition"];
                     item.FileName = NameFromDisposition(cd, item.Url);
                 }
+            }
+        }
+
+        // Test the URL and compare ETag / Last-Modified / size before resuming. When the
+        // server file changed and the user did not ignore file times, the old parts are
+        // dropped and the download starts again from 0.
+        private void CheckFileInfoBeforeResume(DownloadItem item, TaskContext ctx)
+        {
+            bool ignore;
+            lock (Sync) { ignore = State.IgnoreFileModification; }
+            HttpWebRequest req = CreateRequest(item.Url);
+            req.AddRange(0, 0);
+            try
+            {
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    long total;
+                    bool range;
+                    if (resp.StatusCode == HttpStatusCode.PartialContent)
+                    {
+                        total = TotalFromContentRange(resp.Headers["Content-Range"]);
+                        range = total > 0;
+                    }
+                    else
+                    {
+                        total = resp.ContentLength;
+                        range = false;
+                    }
+                    string etag = resp.Headers["ETag"] ?? "";
+                    string lastMod = resp.Headers["Last-Modified"] ?? "";
+                    string finalUrl = resp.ResponseUri != null ? resp.ResponseUri.AbsoluteUri : "";
+                    lock (Sync)
+                    {
+                        if (!string.IsNullOrEmpty(finalUrl) && !string.Equals(finalUrl, item.Url, StringComparison.OrdinalIgnoreCase))
+                            item.Url = finalUrl;
+                        bool metaChanged = false;
+                        if (!string.IsNullOrEmpty(item.ETag) && !string.Equals(item.ETag, etag, StringComparison.Ordinal)) metaChanged = true;
+                        if (!string.IsNullOrEmpty(item.LastModified) && !string.Equals(item.LastModified, lastMod, StringComparison.Ordinal)) metaChanged = true;
+                        if (item.FileSize > 0 && total > 0 && item.FileSize != total) metaChanged = true;
+                        if (metaChanged && !ignore)
+                        {
+                            item.Segments.Clear();
+                            item.BytesDone = 0;
+                            item.SpeedBps = 0;
+                            item.CompletedTicks = 0;
+                            try { if (Directory.Exists(ctx.TempDir)) Directory.Delete(ctx.TempDir, true); } catch { }
+                        }
+                        if (total > 0) item.FileSize = total;
+                        if (range) item.RangeSupported = true;
+                        item.ETag = etag;
+                        item.LastModified = lastMod;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ctx.ErrorMessage = "URL check failed: " + ex.Message;
+                ctx.Error = true;
+            }
+        }
+
+        // Manual URL check (Downloads > Check URL). Updates metadata and returns a message.
+        public string CheckUrl(DownloadItem item)
+        {
+            if (item == null) return "Select a download first.";
+            try
+            {
+                HttpWebRequest req = CreateRequest(item.Url);
+                req.AddRange(0, 0);
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    long total;
+                    bool range;
+                    if (resp.StatusCode == HttpStatusCode.PartialContent)
+                    {
+                        total = TotalFromContentRange(resp.Headers["Content-Range"]);
+                        range = total > 0;
+                    }
+                    else
+                    {
+                        total = resp.ContentLength;
+                        range = false;
+                    }
+                    string etag = resp.Headers["ETag"] ?? "";
+                    string lastMod = resp.Headers["Last-Modified"] ?? "";
+                    string finalUrl = resp.ResponseUri != null ? resp.ResponseUri.AbsoluteUri : "";
+                    string result;
+                    lock (Sync)
+                    {
+                        bool hadInfo = !string.IsNullOrEmpty(item.ETag) || !string.IsNullOrEmpty(item.LastModified) || item.FileSize > 0;
+                        bool fileChanged = false;
+                        if (!string.IsNullOrEmpty(finalUrl) && !string.Equals(finalUrl, item.Url, StringComparison.OrdinalIgnoreCase))
+                            item.Url = finalUrl;
+                        if (!string.IsNullOrEmpty(item.ETag) && !string.Equals(item.ETag, etag, StringComparison.Ordinal)) fileChanged = true;
+                        if (!string.IsNullOrEmpty(item.LastModified) && !string.Equals(item.LastModified, lastMod, StringComparison.Ordinal)) fileChanged = true;
+                        if (item.FileSize > 0 && total > 0 && item.FileSize != total) fileChanged = true;
+                        if (total > 0) item.FileSize = total;
+                        if (range) item.RangeSupported = true;
+                        item.ETag = etag;
+                        item.LastModified = lastMod;
+                        if (string.IsNullOrEmpty(item.FileName))
+                            item.FileName = NameFromDisposition(resp.Headers["Content-Disposition"], item.Url);
+                        if (!hadInfo)
+                            result = "URL check OK. File size: " + (total > 0 ? total + " bytes" : "unknown") + ". Range support: " + (range && total > 0 ? "yes" : "no") + ".";
+                        else if (fileChanged)
+                            result = "URL check OK. The file changed on the server; the download starts again from 0 when resumed.";
+                        else
+                            result = "URL check OK. The file on the server did not change.";
+                    }
+                    Save();
+                    return result;
+                }
+            }
+            catch (Exception ex)
+            {
+                return "URL check failed: " + ex.Message;
             }
         }
 

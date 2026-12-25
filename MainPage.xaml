@@ -75,6 +75,7 @@
                     <MenuFlyoutItem Text="Start queued" Click="OnStartQueued" />
                     <MenuFlyoutItem Text="Restart download" Click="OnRestartSelected" />
                     <MenuFlyoutItem Text="Move to queue..." Click="OnMoveToQueue" />
+                    <MenuFlyoutItem Text="Check URL" Click="OnCheckUrl" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Details..." Click="OnDetails">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
@@ -121,6 +122,14 @@
                 </MenuBarItem>
 
                 <MenuBarItem Title="Help">
+                    <MenuFlyoutItem Text="Help contents" Click="OnHelpContents">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE897;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Tutorials" Click="OnHelpTutorials" />
+                    <MenuFlyoutItem Text="Scheduler and queues help" Click="OnHelpScheduler" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Tip of the Day..." Click="OnTipOfDay" />
+                    <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="About Local IDM..." Click="OnAbout" />
                 </MenuBarItem>
             </MenuBar>
@@ -286,6 +295,7 @@
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutItem Text="Move to queue..." Click="OnMoveToQueue" />
+                            <MenuFlyoutItem Text="Check URL" Click="OnCheckUrl" />
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem Text="Details..." Click="OnDetails">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>

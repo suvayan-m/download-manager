@@ -47,6 +47,8 @@ namespace LocalIDM
         public int MaxConnections = 8;
         public string QueueId = "main";   // Download queue id; "main" is the built-in Main queue
         public string Description = "";    // Optional note, max 1000 characters
+        public string ETag = "";           // server validator from the metadata response
+        public string LastModified = "";   // server Last-Modified header
         public long BytesDone;
         public List<Segment> Segments = new List<Segment>();
 
@@ -78,6 +80,10 @@ namespace LocalIDM
         public string TempDir = "";                 // empty = .idm-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
+        public bool IgnoreFileModification = false;   // keep parts when the server file changed
+        public bool ShowTipOfDay = false;             // show the Tip of the Day at app start
+        public int TipIndex = 0;                      // next tip to show
+        public string LastTipDay = "";                // yyyy-MM-dd of the last startup tip
         public string Theme = "system";       // system, light, dark
         public string Accent = "system";      // system, blue, teal, green, purple, magenta, orange, red, slate
         public string SortColumn = "Added";   // Added, Name, Size, Progress, Status, Speed, Eta, Path, Url

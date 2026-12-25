@@ -76,7 +76,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Selectable / custom User-Agent | Done | Options > Network: Preset (Chrome, Edge, Firefox) or custom User-Agent text (one line, up to 512 characters). An empty value uses the default Chrome User-Agent. Used for metadata and every segment request. |
 | Dynamic segmentation | Pending | IDM splits the largest segment and reuses finished connections. Local IDM uses a fixed segment plan. |
 | Connection / read timeouts settings | Done | Options > Network: connect timeout and read timeout, each 1-600 seconds (defaults 30 s and 60 s). Used for metadata and segment requests. |
-| Update / test URLs before download | Pending | No URL refresh or freshness check. |
+| Update / test URLs before download | Done | Downloads > Check URL tests the selected address again, updates file size, range support, file name and a redirect target, and shows if the server file changed. Before a paused or queued download resumes, Local IDM sends a `Range: bytes=0-0` check; a missing URL stops the download with `Error` and `URL check failed: ...`. |
 | FTP downloads | Pending | `ftp://` passes the address check, but the HTTP client cannot download FTP. |
 | Passive FTP mode (PASV) | Pending | Part of FTP support / Proxy options. |
 | Manual HTTP proxy | Done | Options > Proxy: use proxy, host, port, optional user name and password, bypass local addresses. Used for metadata and segment requests. Tested with a local proxy with and without Basic authentication. Proxy exceptions apply to metadata and segment requests. |
@@ -91,7 +91,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
 | Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
 | Temporary directory setting | Done | Options > General > "Temporary folder": part files go to `<temporary folder>\LocalIDM\<download id>`. Empty keeps the parts in `<save folder>\.idm-temp\<id>`. The folder must already exist; a relative path or missing folder shows an error. Changing it does not move parts of paused downloads. |
-| Ignore file modification time when resuming | Pending | No option for servers that change file times. |
+| Ignore file modification time when resuming | Done | Options > General switch "Ignore file modification time when resuming". Off (default): a changed ETag, Last-Modified or size drops the old parts and restarts from 0. On: the old parts are kept and the download continues from their byte counts. |
 | Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
 | Download complete sound / event sounds | Pending | IDM Sounds options and separate sound events. |
 | Download dialogs options | Pending | IDM show/hide start, progress, complete dialogs; silent mode settings. |
@@ -164,7 +164,7 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Save To: temporary directory | Done | Options > General > "Temporary folder" (folder picker); empty keeps `.idm-temp` in the save folder. |
 | Downloads: start downloads automatically | Done | Options checkbox. |
 | Downloads: hide / show download dialogs | Partial | Options > General has "Show the Download Complete dialog when a download finishes" (on by default). Start and progress dialog options are not implemented. |
-| Downloads: ignore file modification time | Pending | No resume option for changed file times. |
+| Downloads: ignore file modification time | Done | Same Options > General switch; the check runs before every resume of a download with known file info. |
 | Downloads: run antivirus after download | Done | Options > General "Run after download" program path; runs after each completed download with the file path as an argument. |
 | Proxy / Firewall: manual proxy, port, login, bypass local | Done | Options > Proxy; saved in `state.xml`. Password is stored locally in plain text. |
 | Proxy / Firewall: exceptions list, "Find" from IE/Netscape, PASV | Partial | Exceptions list is in Options > Proxy. "Find" from IE/Netscape and PASV are not implemented. |
@@ -225,11 +225,11 @@ All Site Grabber features are **Pending**.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | About Local IDM | Done | Help > "About Local IDM..." dialog. |
-| Help contents / local CHM help | Pending | `idman.chm` equivalent. |
-| Tutorials | Pending | `tutor.chm` topics. |
-| Scheduler and queues help | Pending | `scheduler.chm` topics. |
+| Help contents / local CHM help | Done | In-app "Local IDM Help" dialog (not a .chm file) with topics Contents, Tutorials, Scheduler and queues, and Download details. Opens from Help > Help contents. |
+| Tutorials | Done | Tutorials topic in the Help dialog; Help > Tutorials opens it directly. |
+| Scheduler and queues help | Done | Scheduler and queues topic in the Help dialog; Help > Scheduler and queues help opens it directly. |
 | Grabber help | Pending | `grabber.chm` topics. |
-| Tip of the Day | Pending | No daily tip dialog. |
+| Tip of the Day | Done | Help > Tip of the Day... shows 12 tips with "Next tip" and "Close". Options > General switch "Show the Tip of the Day when the app starts" (off by default) shows one tip at startup per day. The next tip index and last tip day are saved in `state.xml`. |
 | Home page / contact support / Tell a Friend | Pending | No website links in the app. |
 | Check for updates | Pending | No update check. |
 | Quick Update / Download IDM components | Pending | No component downloader. |

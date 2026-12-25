@@ -15,6 +15,7 @@ public sealed class OptionsResult
     public bool RememberLastSavePath;
     public int Connections;
     public bool StartAutomatically, Clipboard, ShowCompleteDialog;
+    public bool IgnoreFileModification, ShowTipOfDay;
     public int SpeedLimit;
     public string Theme, Accent;
     public bool UseProxy, ProxyBypassLocal;
@@ -216,6 +217,16 @@ public static partial class Dialogs
             Content = "Remember the last folder used in Add URL as the default folder",
             IsChecked = state.RememberLastSavePath,
         };
+        CheckBox cbIgnoreMod = new CheckBox
+        {
+            Content = "Ignore file modification time when resuming",
+            IsChecked = state.IgnoreFileModification,
+        };
+        CheckBox cbTip = new CheckBox
+        {
+            Content = "Show the Tip of the Day when the app starts",
+            IsChecked = state.ShowTipOfDay,
+        };
 
         StackPanel general = new StackPanel { Spacing = 10 };
         general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
@@ -227,6 +238,9 @@ public static partial class Dialogs
         general.Children.Add(cbClip);
         general.Children.Add(cbComplete);
         general.Children.Add(cbRemember);
+        general.Children.Add(cbIgnoreMod);
+        general.Children.Add(new TextBlock { Text = "By default, Local IDM tests the URL before resuming and starts again from 0 when the server file changed (ETag, Last-Modified or size). Turn this on for servers that change file times and keep the old parts.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
+        general.Children.Add(cbTip);
         general.Children.Add(Row("Run after download:", FileRow(owner, tbAv)));
         general.Children.Add(new TextBlock { Text = "The full path of the finished download is passed as an argument. Useful for an antivirus scan. Leave empty to turn this off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap });
 
@@ -387,6 +401,8 @@ public static partial class Dialogs
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
                 ShowCompleteDialog = cbComplete.IsChecked == true,
+                IgnoreFileModification = cbIgnoreMod.IsChecked == true,
+                ShowTipOfDay = cbTip.IsChecked == true,
                 SpeedLimit = ReadInt(nbLimit, 0, 1048576),
                 Theme = (cbTheme.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
                 Accent = (cbAccent.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",

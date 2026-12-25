@@ -122,6 +122,24 @@ Full status of every implemented, partial and pending feature:
   button). After each completed download, Local IDM starts the program and
   passes the full path of the finished file as an argument. Missing or
   relative paths are rejected in Options with an error.
+- **URL check and resume check:** Downloads > "Check URL" (and the context
+  menu) tests the selected address with a `Range: bytes=0-0` request, updates
+  file size, range support, file name and a redirect target, and shows a
+  message: "URL check OK. File size: N bytes. Range support: yes/no.", "URL
+  check OK. The file changed on the server; the download starts again from 0
+  when resumed." or "URL check failed: ...". Before a paused or queued download
+  resumes, the engine repeats the check: a changed ETag, Last-Modified value or
+  size drops the old parts and restarts from 0; a failed check sets `Error`
+  with `URL check failed: ...`. Options > General > "Ignore file modification
+  time when resuming" (off by default) keeps the old parts when the server file
+  changed.
+- **Help and tips:** Help > "Help contents" opens the "Local IDM Help" dialog
+  with a topic list (Contents, Tutorials, Scheduler and queues, Download
+  details) and a scrollable text pane. Help > "Tutorials" and Help > "Scheduler
+  and queues help" open those topics directly. Help > "Tip of the Day..." shows
+  one of 12 tips with "Next tip" and "Close"; the next tip index is saved.
+  Options > General > "Show the Tip of the Day when the app starts" (off by
+  default) shows one tip at startup per day.
 - **Download folders:** Options > General has the default download folder, a
   temporary folder for part files (empty keeps `.idm-temp` in the save folder;
   when set, parts go to `<temporary folder>\LocalIDM\<download id>`), and
@@ -130,7 +148,8 @@ Full status of every implemented, partial and pending feature:
 - **Options:** appearance (theme and accent colour), default download folder,
   temporary folder, remember last Add URL folder, default connections (1-16),
   start downloads automatically, clipboard monitor, show the Download Complete
-  dialog, program to run after a download, network settings (User-Agent
+  dialog, ignore file modification time when resuming, show the Tip of the Day
+  at startup, program to run after a download, network settings (User-Agent
   preset/custom text, connect/read timeouts, server connection exceptions),
   speed limiter in KB/s, download quota, and proxy settings with proxy
   exceptions. The Options dialog is in
@@ -217,8 +236,10 @@ Both `-x` and `/x` forms are accepted.
   User-Agent, connect/read timeouts, proxy exceptions and other settings,
   including proxy and site login passwords in plain text, server connection
   exceptions, quota settings with used bytes and period start, the
-  post-download program path, temporary folder, remember-folder switch and
-  scheduler last-run times). Progress chart history is not saved in
+  post-download program path, temporary folder, remember-folder switch,
+  scheduler last-run times, ignore-file-time switch, Tip of the Day switch,
+  next tip index and last tip day; each download also stores its ETag and
+  Last-Modified values). Progress chart history is not saved in
   `state.xml`. Set the environment
   variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
@@ -241,6 +262,7 @@ Dialogs/OptionsDialog.cs      Options dialog (Appearance, General, Network, Spee
 Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
 Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
 Dialogs/SchedulerDialog.cs    Scheduler dialog
+Dialogs/HelpDialog.cs         Local IDM Help dialog and Tip of the Day dialog
 AppTheme.cs                   accent palette, theme choice, light/dark resources, title bar
 ViewModels.cs                 bindable rows/categories, status glyphs, formatting
 ProgressChart.cs              progress chart drawing on a Canvas (line, area, labels)
@@ -591,6 +613,49 @@ automation and a local HTTP Range server):
   while a download is paused and then resuming it, the Exit action on a
   caught-up stop, and visual review with a screenshot (UI automation tree only).
 
+URL check, Help and Tip of the Day checks (UI automation and a local HTTP
+server with ETag and Last-Modified headers):
+
+- Changed file, default option: a paused 2 MiB download seeded with ETag `"v1"`
+  and 786,432 bytes in two parts resumed against a server that sent ETag `"v2"`
+  and a new Last-Modified value. The log showed `/change.bin bytes=0-0`, then
+  `bytes=0-1048575` and `bytes=1048576-2097151` (restart from 0). The finished
+  file matched the new content from byte 0, `ETag` became `"v2"`, and the part
+  folder was removed.
+- Changed file, ignore option on: with `IgnoreFileModification` true, the check
+  showed `bytes=0-0`, then `bytes=524288-1048575` and
+  `bytes=1310720-2097151`. The finished file kept the old part bytes and matched
+  the expected mixed pattern from the kept byte counts.
+- Unchanged file: a paused download with ETag `"fast1"` matched the server. The
+  log showed `bytes=0-0`, then `bytes=131072-262143`; the finished file matched
+  the source from byte 0. A seeded paused item whose URL returned 404 changed to
+  `Error` with `URL check failed: The remote server returned an error: (404) Not
+  Found.`
+- Downloads > Check URL: on a queued item with a redirect URL, the dialog showed
+  "URL check OK. File size: 262144 bytes. Range support: yes." (the text wraps
+  in the dialog). The item URL became `http://127.0.0.1:8798/fast.bin`, the file
+  name became `fast.bin`, with size 262,144, range support true and ETag
+  `"fast1"`. On a 404 URL the dialog showed "URL check failed: The remote server
+  returned an error: (404) Not Found." and the item stayed unchanged. The server
+  log showed the three `bytes=0-0` requests.
+- Options switches: toggling "Ignore file modification time when resuming" and
+  "Show the Tip of the Day when the app starts" in Options and pressing OK
+  saved `IgnoreFileModification` and `ShowTipOfDay` as true.
+- Tip of the Day: with `ShowTipOfDay` true and an old `LastTipDay`, the app
+  opened "Tip of the Day" at startup showing "Tip 1 of 12"; "Next tip" changed
+  it to "Tip 2 of 12"; Close saved `LastTipDay` as the current date and
+  `TipIndex` as 2. A relaunch on the same day showed no tip dialog. Help > "Tip
+  of the Day..." then showed "Tip 3 of 12", "Next tip" showed "Tip 4 of 12", and
+  Close saved `TipIndex` as 4.
+- Help dialog: Help > "Help contents" opened the "Local IDM Help" dialog with
+  the Contents text; selecting "Tutorials" in the topic list showed the
+  TUTORIALS text; Close closed it. Help > "Tutorials" opened the TUTORIALS
+  topic directly, and Help > "Scheduler and queues help" opened the SCHEDULER
+  AND QUEUES topic; both closed with Close.
+- Not checked: the "Download details" help topic selected by click, the tip
+  startup across two different days (the date was seeded), and visual review
+  with a screenshot (UI automation tree only).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -634,6 +699,12 @@ tabs, dialogs, command line and installer script).
   catches up only the latest missed start or stop, and only when the app starts;
   it still does not run while the app is closed. Remember last save folder
   updates the default folder only after a successful Add URL.
+- Resume checks compare ETag, Last-Modified and size with the metadata saved at
+  the first request. Changed files restart from 0 unless "Ignore file
+  modification time when resuming" is on; when on, old parts are kept even if
+  the content changed. Check URL and resume checks do not read the old parts.
+  Help is an in-app dialog, not a `.chm` file and not available from outside
+  the app. The startup tip shows at most one tip per day.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.
