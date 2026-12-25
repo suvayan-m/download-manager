@@ -3,7 +3,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 // Small Win32 clipboard helper for text. WinRT Clipboard can fail fast in a
 // packaged desktop app, so the plain user32 calls are used instead.

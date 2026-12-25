@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml.Media;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 // Shared status helpers for the WinUI views. Colours come from AppTheme.
 public static class Ui

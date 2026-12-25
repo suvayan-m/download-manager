@@ -2,7 +2,7 @@
 using System;
 using System.IO;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Program to run after a download completes (for example an antivirus scan).
     public static class PostDownload

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 // Tip of the Day texts.
 public static class Tips
@@ -57,11 +57,11 @@ public static partial class Dialogs
                     "5. Schedule\r\nOpen Tasks > Scheduler... to start or stop downloads at a set time and day. If the app was closed at that time, the latest missed action runs once at the next start.\r\n\r\n" +
                     "6. Details and properties\r\nDouble-click a download for the Details window (progress chart, connections, description). Use Downloads > Properties... to edit the description.\r\n\r\n" +
                     "7. Settings\r\nTasks > Options... has appearance, default and temporary folder, connections, the complete dialog, a post-download program, User-Agent and timeouts, server connection limits, speed limiter, download quota, proxy and proxy exceptions.\r\n\r\n" +
-                    "8. Command line\r\nLocalIDM.exe -d URL -p folder -f name -q downloads without showing the window and exits when done.";
+                    "8. Command line\r\nAuroraDM.exe -d URL -p folder -f name -q downloads without showing the window and exits when done.";
             case "scheduler":
                 return "SCHEDULER AND QUEUES\r\n\r\n" +
-                    "Queues\r\nTasks > Queues... opens IDM Queues. The built-in Main queue cannot be renamed or deleted. New queue and Rename check the name. Delete queue moves its downloads to the Main queue and keeps files. Start queue starts queued downloads in the selected queue; Stop queue pauses active and queued downloads in it. Choose a queue in Add URL, Add Batch or Downloads > Move to queue....\r\n\r\n" +
-                    "Scheduler\r\nTasks > Scheduler... lets you enable the scheduler, set \"Start queued downloads at\" and/or \"Stop downloads at\" in 24-hour HH:mm local time, pick days (Mon-Sun), pick All queues or one named queue, and pick the stop action: Stop all downloads or Exit Local IDM. The queue choice applies to both start and stop.\r\n\r\n" +
+                    "Queues\r\nTasks > Queues... opens Aurora Queues. The built-in Main queue cannot be renamed or deleted. New queue and Rename check the name. Delete queue moves its downloads to the Main queue and keeps files. Start queue starts queued downloads in the selected queue; Stop queue pauses active and queued downloads in it. Choose a queue in Add URL, Add Batch or Downloads > Move to queue....\r\n\r\n" +
+                    "Scheduler\r\nTasks > Scheduler... lets you enable the scheduler, set \"Start queued downloads at\" and/or \"Stop downloads at\" in 24-hour HH:mm local time, pick days (Mon-Sun), pick All queues or one named queue, and pick the stop action: Stop all downloads or Exit Aurora Download Manager. The queue choice applies to both start and stop.\r\n\r\n" +
                     "Checks\r\nThe dialog needs at least one action and one day and checks the times. Settings are saved in state.xml. The status bar shows Scheduler: On or Off.\r\n\r\n" +
                     "Missed times\r\nThe scheduler runs while the app is open. If a scheduled start or stop passed while the app was closed, the latest missed occurrence runs once at the next app start. The same time does not run twice. Saving scheduler settings starts counting from the save time.\r\n\r\n" +
                     "Catch-up and exit\r\nWith stop action Exit, a caught-up stop also closes the app after pausing.";
@@ -70,14 +70,14 @@ public static partial class Dialogs
                     "The Details window opens with a double-click, the Downloads menu or the Details toolbar button. The header shows the status. The Download information card shows URL, save folder, queue, file size, downloaded bytes, speed, time left, connections, range support, dates and description, with a progress chart of downloaded bytes against time (samples every 0.8 s, kept while the app runs).\r\n\r\n" +
                     "The Connections card lists each segment with its byte range, size, downloaded bytes, progress, status and part file.\r\n\r\n" +
                     "Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL, Properties and Close. Properties opens the Download Properties dialog, which shows read-only information and edits the description (up to 1000 characters).\r\n\r\n" +
-                    "Downloads > Check URL tests the address and shows if the server file changed. Before a paused or queued download resumes, Local IDM tests the URL too: by default a changed server file restarts the download from 0; turn on \"Ignore file modification time when resuming\" in Options > General to keep the old parts.";
+                    "Downloads > Check URL tests the address and shows if the server file changed. Before a paused or queued download resumes, Aurora Download Manager tests the URL too: by default a changed server file restarts the download from 0; turn on \"Ignore file modification time when resuming\" in Options > General to keep the old parts.";
             default:
-                return "LOCAL IDM HELP\r\n\r\n" +
-                    "Local IDM is a learning download manager for Windows. It supports HTTP and HTTPS downloads with up to 16 connections per file, pause and resume, queues, a scheduler, speed limits, download quotas, a proxy with exceptions, site logins, custom User-Agent and timeouts, a temporary folder, and a program to run after each download.\r\n\r\n" +
+                return "AURORA DOWNLOAD MANAGER HELP\r\n\r\n" +
+                    "Aurora Download Manager is a learning download manager for Windows. It supports HTTP and HTTPS downloads with up to 16 connections per file, pause and resume, queues, a scheduler, speed limits, download quotas, a proxy with exceptions, site logins, custom User-Agent and timeouts, a temporary folder, and a program to run after each download.\r\n\r\n" +
                     "Main window\r\nMenu bar (Tasks, Downloads, View, Help), toolbar, category list on the left, download list on the right and a status bar. Click a column header to sort. Double-click a download for details.\r\n\r\n" +
                     "Topics\r\nUse the list on the left to read Tutorials, Scheduler and queues, or Download details.\r\n\r\n" +
                     "Check URL\r\nDownloads > Check URL tests the selected address again, updates the file size, range support and redirect address, and reports if the file on the server changed.\r\n\r\n" +
-                    "This is a learning project. It is not connected to Tonec Inc. or Internet Download Manager, and it uses no IDM code or assets.";
+                    "This is a learning project. It is not connected to any third party, and it uses no third-party code or assets.";
         }
     }
 
@@ -127,7 +127,7 @@ public static partial class Dialogs
         list.SelectedIndex = start;
         text.Text = HelpText(HelpTopics[start].Key);
 
-        ContentDialog d = MakeDialog(owner, "Local IDM Help", "", "Close");
+        ContentDialog d = MakeDialog(owner, "Aurora Download Manager Help", "", "Close");
         d.PrimaryButtonText = "";
         d.DefaultButton = ContentDialogButton.Close;
         d.Content = grid;

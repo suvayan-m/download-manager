@@ -9,7 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed class OptionsResult
 {
@@ -52,7 +52,7 @@ public static partial class Dialogs
         TextBox tbTempDir = new TextBox
         {
             Text = state.TempDir ?? "",
-            PlaceholderText = "Optional; empty = .idm-temp in the save folder",
+            PlaceholderText = "Optional; empty = .aurora-temp in the save folder",
         };
         NumberBox nbConn = IntBox(state.DefaultConnections, 1, 16);
         ComboBox cbConnType = new ComboBox { MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left };
@@ -86,7 +86,7 @@ public static partial class Dialogs
         };
         CheckBox cbStartWindows = new CheckBox
         {
-            Content = "Start Local IDM with Windows",
+            Content = "Start Aurora Download Manager with Windows",
             IsChecked = state.StartWithWindows,
         };
         CheckBox cbShutdown = new CheckBox
@@ -306,7 +306,7 @@ public static partial class Dialogs
         StackPanel general = new StackPanel { Spacing = 10 };
         general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
         general.Children.Add(Row("Temporary folder:", FolderRow(owner, tbTempDir)));
-        general.Children.Add(new TextBlock { Text = "Part files go to <temporary folder>\\LocalIDM\\<download id>. Leave this empty to keep them in the .idm-temp folder next to the downloaded file. Changing this does not move parts of downloads that are already paused.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
+        general.Children.Add(new TextBlock { Text = "Part files go to <temporary folder>\\AuroraDM\\<download id>. Leave this empty to keep them in the .aurora-temp folder next to the downloaded file. Changing this does not move parts of downloads that are already paused.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(Row("Default connections:", nbConn));
         general.Children.Add(Row("Connection type:", cbConnType));
         general.Children.Add(new TextBlock { Text = "1 to 16 connections per download.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, Margin = new Thickness(0, -4, 0, 2) });
@@ -322,7 +322,7 @@ public static partial class Dialogs
         general.Children.Add(Row("Tray icon style:", cbTray));
         general.Children.Add(cbRemember);
         general.Children.Add(cbIgnoreMod);
-        general.Children.Add(new TextBlock { Text = "By default, Local IDM tests the URL before resuming and starts again from 0 when the server file changed (ETag, Last-Modified or size). Turn this on for servers that change file times and keep the old parts.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
+        general.Children.Add(new TextBlock { Text = "By default, Aurora Download Manager tests the URL before resuming and starts again from 0 when the server file changed (ETag, Last-Modified or size). Turn this on for servers that change file times and keep the old parts.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(cbTip);
         general.Children.Add(Row("Run after download:", FileRow(owner, tbAv)));
         general.Children.Add(new TextBlock { Text = "The full path of the finished download is passed as an argument. Useful for an antivirus scan. Leave empty to turn this off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap });

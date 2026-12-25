@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 // Draws the download progress chart on a Canvas: downloaded bytes against time.
 public static class ProgressChart

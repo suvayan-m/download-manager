@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Download quota: limit downloaded data per time window, then pause and resume later.
     public sealed class QuotaService

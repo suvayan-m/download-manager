@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     public sealed class UserAgentPreset
     {

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Page
-    x:Class="LocalIDM.MainPage"
+    x:Class="AuroraDM.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:LocalIDM"
+    xmlns:local="using:AuroraDM"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
@@ -150,14 +150,14 @@
                     <MenuFlyoutItem Text="Customise columns..." Click="OnColumnCustomisation" />
                     <MenuFlyoutItem Text="Detect new applications..." Click="OnDetectNewApplications" />
                     <MenuFlyoutItem Text="Quick Update" Click="OnQuickUpdate" />
-                    <MenuFlyoutItem Text="Download IDM components..." Click="OnDownloadComponents" />
+                    <MenuFlyoutItem Text="Download components..." Click="OnDownloadComponents" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Home page" Click="OnHomePage" />
                     <MenuFlyoutItem Text="Contact support" Click="OnContactSupport" />
                     <MenuFlyoutItem Text="Tell a Friend" Click="OnTellAFriend" />
                     <MenuFlyoutItem Text="Check for updates" Click="OnCheckUpdates" />
                     <MenuFlyoutSeparator />
-                    <MenuFlyoutItem Text="About Local IDM..." Click="OnAbout" />
+                    <MenuFlyoutItem Text="About Aurora Download Manager..." Click="OnAbout" />
                 </MenuBarItem>
             </MenuBar>
         </Border>

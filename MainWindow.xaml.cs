@@ -4,7 +4,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed partial class MainWindow : Window
 {
@@ -16,7 +16,7 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         try { AppWindow.SetIcon("Assets/AppIcon.ico"); } catch { }
 
-        Title = "Local IDM - Learning Clone";
+        Title = "Aurora Download Manager";
         int w = 1180, h = 740;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         int x = area.WorkArea.X + Math.Max(0, (area.WorkArea.Width - w) / 2);

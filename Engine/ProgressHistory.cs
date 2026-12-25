@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // One point of the progress chart: time and total downloaded bytes.
     public sealed class ProgressSample

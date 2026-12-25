@@ -6,7 +6,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using WinRT.Interop;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public class TrayIcon : IDisposable
 {
@@ -61,7 +61,7 @@ public class TrayIcon : IDisposable
         nid.uID = 1;
         nid.uFlags = NIF_MESSAGE | NIF_TIP;
         nid.uCallbackMessage = WM_TRAY;
-        nid.szTip = tip ?? "Local IDM";
+        nid.szTip = tip ?? "Aurora Download Manager";
         Shell_NotifyIcon(NIM_ADD, ref nid);
         _added = true;
     }

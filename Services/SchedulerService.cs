@@ -3,7 +3,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Runs the scheduler rules while the app is open. The page only ticks and handles exit.
     // A scheduled time missed while the app was closed runs once at the next check:

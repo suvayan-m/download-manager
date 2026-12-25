@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
     public sealed class SchedulerResult
     {
@@ -67,7 +67,7 @@ public static partial class Dialogs
 
         ComboBox cbAction = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
         ComboBoxItem actStop = new ComboBoxItem { Content = "Stop all downloads", Tag = "Stop" };
-        ComboBoxItem actExit = new ComboBoxItem { Content = "Exit Local IDM", Tag = "Exit" };
+        ComboBoxItem actExit = new ComboBoxItem { Content = "Exit Aurora Download Manager", Tag = "Exit" };
         ComboBoxItem actShutdown = new ComboBoxItem { Content = "Shut down the computer", Tag = "Shutdown" };
         ComboBoxItem actReboot = new ComboBoxItem { Content = "Reboot the computer", Tag = "Reboot" };
         cbAction.Items.Add(actStop);

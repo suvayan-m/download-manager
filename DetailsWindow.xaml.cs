@@ -4,7 +4,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed partial class DetailsWindow : Window
 {

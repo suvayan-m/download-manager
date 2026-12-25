@@ -13,7 +13,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed partial class MainPage : Page
 {
@@ -129,7 +129,7 @@ public sealed partial class MainPage : Page
             {
                 App.MainWindow?.Close();
             });
-            trayIcon.Show("Local IDM");
+            trayIcon.Show("Aurora Download Manager");
         }
         catch { }
     }
@@ -541,12 +541,12 @@ public sealed partial class MainPage : Page
             await ShowMessageAsync("The download list is empty.");
             return;
         }
-        string path = await Dialogs.PickSaveTextAsync(App.MainWindow, "idm-download-list");
+        string path = await Dialogs.PickSaveTextAsync(App.MainWindow, "adm-download-list");
         if (string.IsNullOrEmpty(path)) return;
         try
         {
             List<string> lines = new List<string>();
-            lines.Add("# Local IDM download list, version 1");
+            lines.Add("# Aurora Download Manager download list, version 1");
             lines.Add("# URL\tFile name\tSave folder\tStatus");
             lock (engine.Sync)
             {
@@ -939,7 +939,7 @@ public sealed partial class MainPage : Page
 
     private void UpdateSchedulerTask(bool enabled, string startTime, string days)
     {
-        const string taskName = "LocalIDM Scheduler";
+        const string taskName = "AuroraDM Scheduler";
         const string aumid = "43743C70-16E5-43D5-B539-BA6B419CC672_1z32rh13vfry6!App";
         // Delete any existing task first.
         try
@@ -1107,7 +1107,7 @@ public sealed partial class MainPage : Page
         int pages = 0;
         using (var http = new System.Net.Http.HttpClient())
         {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("LocalIDM/1.0");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("AuroraDM/1.0");
             http.Timeout = TimeSpan.FromSeconds(30);
             while (queue.Count > 0 && pages < 50)
             {
@@ -1278,13 +1278,13 @@ public sealed partial class MainPage : Page
 
     private void OnTellAFriend(object sender, RoutedEventArgs e)
     {
-        try { NativeClipboard.SetText("Check out Local IDM: https://github.com/suvayan-m/download-manager"); } catch { }
+        try { NativeClipboard.SetText("Check out Aurora Download Manager: https://github.com/suvayan-m/download-manager"); } catch { }
         _ = ShowMessageAsync("A short message was copied to the clipboard.");
     }
 
     private async void OnCheckUpdates(object sender, RoutedEventArgs e)
     {
-        await ShowMessageAsync("You are using the latest version of Local IDM.");
+        await ShowMessageAsync("You are using the latest version of Aurora Download Manager.");
     }
 
     private async void OnHelpContents(object sender, RoutedEventArgs e) => await Dialogs.HelpAsync(App.MainWindow, "contents");
@@ -1532,7 +1532,7 @@ public sealed partial class MainPage : Page
             {
                 XamlRoot = XamlRoot,
                 RequestedTheme = AppTheme.CurrentElementTheme,
-                Title = "Local IDM",
+                Title = "Aurora Download Manager",
                 Content = text,
                 CloseButtonText = "OK",
             };

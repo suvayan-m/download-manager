@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     public sealed class ServerConnectionRule
     {

@@ -9,7 +9,7 @@ using System.Net;
 using System.Threading;
 using System.Xml.Serialization;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     public class DownloadEngine
     {
@@ -298,13 +298,13 @@ namespace LocalIDM
 
         // ---------- helpers ----------
 
-        // Part folder: <TempDir>\LocalIDM\<id> when a temporary folder is set,
-        // otherwise <save folder>\.idm-temp\<id>.
+        // Part folder: <TempDir>\AuroraDM\<id> when a temporary folder is set,
+        // otherwise <save folder>\.aurora-temp\<id>.
         public string TempDirFor(DownloadItem item)
         {
             string root = (State.TempDir ?? "").Trim();
-            if (root.Length > 0) return Path.Combine(Path.Combine(root, "LocalIDM"), item.Id);
-            return Path.Combine(Path.Combine(item.SaveDir, ".idm-temp"), item.Id);
+            if (root.Length > 0) return Path.Combine(Path.Combine(root, "AuroraDM"), item.Id);
+            return Path.Combine(Path.Combine(item.SaveDir, ".aurora-temp"), item.Id);
         }
 
         private static string CategoryFolderFor(AppState state, string fileName, string saveDir, string defaultDir)
@@ -1456,7 +1456,7 @@ namespace LocalIDM
                 return;
             }
 
-            string tmpFinal = finalPath + ".idmmerge";
+            string tmpFinal = finalPath + ".admmerge";
             // Segments may have been split and appended out of order; sort by start byte.
             List<Segment> ordered = new List<Segment>(item.Segments);
             ordered.Sort((a, b) => a.Start.CompareTo(b.Start));

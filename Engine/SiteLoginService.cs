@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Stored site login rules: URL prefix, credentials, validation and matching.
     // Passwords are kept in the local state.xml file, like the proxy password.

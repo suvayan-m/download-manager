@@ -9,7 +9,7 @@ using Windows.Storage;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed class AddUrlResult
 {
@@ -51,7 +51,7 @@ public static partial class Dialogs
             FileSavePicker picker = new FileSavePicker();
             picker.SuggestedStartLocation = PickerLocationId.Downloads;
             picker.SuggestedFileName = suggestedName;
-            picker.FileTypeChoices.Add("Local IDM download list", new List<string> { ".idm", ".txt" });
+            picker.FileTypeChoices.Add("Aurora Download Manager download list", new List<string> { ".adm", ".txt" });
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(owner));
             StorageFile file = await picker.PickSaveFileAsync();
             return file?.Path;
@@ -526,7 +526,7 @@ public static partial class Dialogs
 
     public static async Task BrowserDetailsAsync(Window owner)
     {
-        string text = "Local IDM can be started from a browser with a download link.\n\n" +
+        string text = "Aurora Download Manager can be started from a browser with a download link.\n\n" +
                       "Supported browsers: Microsoft Edge, Google Chrome, Mozilla Firefox, Internet Explorer.\n" +
                       "Use the Tasks menu to open the file types and special keys settings.\n\n" +
                       "This is a learning clone; the browser extensions are not installed by this app.";
@@ -535,7 +535,7 @@ public static partial class Dialogs
 
     public static async Task EdgeIntegrationAsync(Window owner)
     {
-        string text = "To use Local IDM with Microsoft Edge, install the helper extension from the browser store and enable native messaging.\n\n" +
+        string text = "To use Aurora Download Manager with Microsoft Edge, install the helper extension from the browser store and enable native messaging.\n\n" +
                       "This learning clone does not install the extension; the settings here are informational only.";
         await ShowInfoAsync(owner, "Integration into Microsoft Edge", text);
     }
@@ -576,12 +576,12 @@ public static partial class Dialogs
 
     public static async Task QuickUpdateAsync(Window owner)
     {
-        await ShowInfoAsync(owner, "Quick Update", "Local IDM is up to date.\n\nNo components needed to be downloaded.");
+        await ShowInfoAsync(owner, "Quick Update", "Aurora Download Manager is up to date.\n\nNo components needed to be downloaded.");
     }
 
     public static async Task DownloadComponentsAsync(Window owner)
     {
-        await ShowInfoAsync(owner, "Download IDM components", "All required components are already present.\n\nNothing to download.");
+        await ShowInfoAsync(owner, "Download components", "All required components are already present.\n\nNothing to download.");
     }
 
     private static async Task ShowInfoAsync(Window owner, string title, string text)
@@ -818,7 +818,7 @@ public static partial class Dialogs
 
     public static async Task LevelsAsync(Window owner) => await ShowInfoAsync(owner, "Levels / number of levels", "Link depth for the site grabber.\n\nThis is a learning clone; the grabber engine is not implemented.");
 
-    public static async Task DetectNewApplicationsAsync(Window owner) => await ShowInfoAsync(owner, "Detect New Applications", "Scan for new applications that can be integrated with Local IDM.\n\nThis is a learning clone; the integration is not automatic.");
+    public static async Task DetectNewApplicationsAsync(Window owner) => await ShowInfoAsync(owner, "Detect New Applications", "Scan for new applications that can be integrated with Aurora Download Manager.\n\nThis is a learning clone; the integration is not automatic.");
 
     public static async Task BrowserToolbarAsync(Window owner) => await ShowInfoAsync(owner, "Browser toolbar button", "Information about the browser toolbar button.\n\nThis is a learning clone; the extension is not installed.");
 
@@ -833,7 +833,7 @@ public static partial class Dialogs
         StackPanel panel = new StackPanel { Spacing = 8, MinWidth = 400 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Local IDM - Learning Clone",
+            Text = "Aurora Download Manager",
             FontSize = 16,
             FontWeight = Microsoft.UI.Text.FontWeights.Bold,
             Foreground = AppTheme.AccentTextBrush,
@@ -854,7 +854,7 @@ public static partial class Dialogs
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "This is a learning project. It is not connected to Tonec Inc. or Internet Download Manager, and it uses no IDM code or assets.",
+            Text = "This is a learning project. It is not connected to any third party, and it uses no third-party code or assets.",
             FontSize = 12,
             Foreground = AppTheme.NeutralSecondaryBrush,
             TextWrapping = TextWrapping.Wrap,
@@ -864,7 +864,7 @@ public static partial class Dialogs
         {
             XamlRoot = owner.Content.XamlRoot,
             RequestedTheme = AppTheme.CurrentElementTheme,
-            Title = "About Local IDM",
+            Title = "About Aurora Download Manager",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
             Content = panel,

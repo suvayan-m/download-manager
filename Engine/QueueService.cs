@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Read-only view of one queue for dialogs and summaries.
     public sealed class QueueSummary

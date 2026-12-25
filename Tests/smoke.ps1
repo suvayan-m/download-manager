@@ -1,4 +1,4 @@
-# Smoke test for Local IDM: build, launch, headless download, verify SHA-256.
+# Smoke test for Aurora Download Manager: build, launch, headless download, verify SHA-256.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location "$root"

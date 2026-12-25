@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed class QueuesResult
 {
@@ -26,7 +26,7 @@ public sealed class QueueRowVm
     public override string ToString() => Display ?? Name;
 }
 
-// Queue dialogs: IDM Queues, Enter queue name, and Move to queue.
+// Queue dialogs: Aurora Queues, Enter queue name, and Move to queue.
 public static partial class Dialogs
 {
     // Queue picker used by Add URL, Batch, and Move to queue. Empty id means All queues when includeAll is true.
@@ -148,7 +148,7 @@ public static partial class Dialogs
         return r == ContentDialogResult.Primary ? result : null;
     }
 
-    // IDM Queues dialog. New and Rename close the dialog and return a command, so the
+    // Aurora Queues dialog. New and Rename close the dialog and return a command, so the
     // main page can open "Enter queue name" without stacking two ContentDialogs.
     public static async Task<QueuesResult> QueuesAsync(Window owner, DownloadEngine engine)
     {
@@ -201,7 +201,7 @@ public static partial class Dialogs
         {
             XamlRoot = owner.Content.XamlRoot,
             RequestedTheme = AppTheme.CurrentElementTheme,
-            Title = "IDM Queues",
+            Title = "Aurora Queues",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
             Content = panel,

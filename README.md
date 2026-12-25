@@ -1,11 +1,10 @@
-# Local IDM - WinUI 3
+# Aurora Download Manager - WinUI 3
 
 A learning download manager for Windows, built from scratch with **WinUI 3**, the
 **Windows App SDK 2.7.2** and **.NET 10**. This is the WinUI 3 version of the app;
 the earlier WinForms prototype remains in the git history.
 
-It is not connected to Tonec Inc. or Internet Download Manager (IDM), and it uses
-no IDM code, binaries or assets.
+It is a standalone project and uses no third-party code, binaries or assets.
 
 Full status of every implemented, partial and pending feature:
 [FEATURES.md](FEATURES.md).
@@ -68,13 +67,13 @@ Full status of every implemented, partial and pending feature:
   progress, status, part file). Buttons: Start/Resume, Stop, Open File,
   Open Folder, Copy URL, Properties, Close.
 - **Dialogs:** Add new download, Add batch download, Speed Limiter, Scheduler,
-  IDM Queues, Enter queue name, Move to queue, Download Properties, Options and
+  Aurora Queues, Enter queue name, Move to queue, Download Properties, Options and
   About, built as WinUI `ContentDialog`s with native folder picker.
 - **Scheduler:** Tasks > Scheduler... (or the Scheduler toolbar button) opens the
   Scheduler dialog. You can enable the scheduler, set "Start queued downloads at"
   and/or "Stop downloads at" (24-hour `HH:mm`, local time), choose the days
   (Mon-Sun), choose "All queues" or one named queue, and choose what happens
-  when stopping: "Stop all downloads" or "Exit Local IDM". The queue choice
+  when stopping: "Stop all downloads" or "Exit Aurora Download Manager". The queue choice
   applies to both scheduled start and stop. The dialog checks for valid times,
   at least one day and at least one action. The scheduler runs while the app is
   open and triggers each action once in its scheduled minute. If a scheduled
@@ -83,7 +82,7 @@ Full status of every implemented, partial and pending feature:
   from the save time. Settings are saved in `state.xml`; the status bar shows
   "Scheduler: On" or "Scheduler: Off".
 - **Named queues:** Tasks > "Queues..." (or the Queues toolbar button) opens
-  "IDM Queues". It lists the built-in Main queue and custom queues with download
+  "Aurora Queues". It lists the built-in Main queue and custom queues with download
   counts. New queue and Rename open "Enter queue name" (empty, length and
   duplicate checks). Delete queue moves its downloads to the Main queue and
   keeps files. Start queue starts queued downloads in the selected queue; Stop
@@ -95,7 +94,7 @@ Full status of every implemented, partial and pending feature:
   login editor (site address, user name, password). The dialog checks the
   http/https address, rejects query strings and fragments, requires a user name,
   and rejects duplicate site addresses. The address is a folder prefix; a
-  trailing slash is added when it is missing. For each download, Local IDM uses
+  trailing slash is added when it is missing. For each download, Aurora Download Manager uses
   the login with the longest matching prefix for metadata and all segment
   requests. Delete login removes an entry. Passwords are masked in the editor
   and stored in the local `state.xml` file in plain text.
@@ -119,7 +118,7 @@ Full status of every implemented, partial and pending feature:
   `state.xml`; the status bar shows "Quota: Off" or "Quota: used / limit".
 - **Program to run after a download:** Options > General > "Run after
   download" takes a full path to a program or script (with a `...` browse
-  button). After each completed download, Local IDM starts the program and
+  button). After each completed download, Aurora Download Manager starts the program and
   passes the full path of the finished file as an argument. Missing or
   relative paths are rejected in Options with an error.
 - **URL check and resume check:** Downloads > "Check URL" (and the context
@@ -133,7 +132,7 @@ Full status of every implemented, partial and pending feature:
   with `URL check failed: ...`. Options > General > "Ignore file modification
   time when resuming" (off by default) keeps the old parts when the server file
   changed.
-- **Help and tips:** Help > "Help contents" opens the "Local IDM Help" dialog
+- **Help and tips:** Help > "Help contents" opens the "Aurora Download Manager Help" dialog
   with a topic list (Contents, Tutorials, Scheduler and queues, Download
   details) and a scrollable text pane. Help > "Tutorials" and Help > "Scheduler
   and queues help" open those topics directly. Help > "Tip of the Day..." shows
@@ -141,8 +140,8 @@ Full status of every implemented, partial and pending feature:
   Options > General > "Show the Tip of the Day when the app starts" (off by
   default) shows one tip at startup per day.
 - **Download folders:** Options > General has the default download folder, a
-  temporary folder for part files (empty keeps `.idm-temp` in the save folder;
-  when set, parts go to `<temporary folder>\LocalIDM\<download id>`), and
+  temporary folder for part files (empty keeps `.aurora-temp` in the save folder;
+  when set, parts go to `<temporary folder>\AuroraDM\<download id>`), and
   "Remember the last folder used in Add URL as the default folder". With that
   switch on, a successful Add URL saves its folder as the default folder.
 - **Options:** appearance (theme and accent colour), default download folder,
@@ -202,7 +201,7 @@ dotnet build
 winapp run .
 ```
 
-- `dotnet build` compiles `LocalIDM.exe` under `bin/Debug/net10.0-windows10.0.26100.0/win-x64/`.
+- `dotnet build` compiles `AuroraDM.exe` under `bin/Debug/net10.0-windows10.0.26100.0/win-x64/`.
 - `winapp run .` builds, registers the debug package identity and launches the app.
 - Pass app arguments after `--`:
 
@@ -231,7 +230,7 @@ Both `-x` and `/x` forms are accepted.
 
 ## Data
 
-- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list with
+- State file: `%LOCALAPPDATA%\AuroraDM\data\state.xml` (download list with
   descriptions, queues, queue ids, scheduler queue choice, site logins,
   User-Agent, connect/read timeouts, proxy exceptions and other settings,
   including proxy and site login passwords in plain text, server connection
@@ -241,9 +240,9 @@ Both `-x` and `/x` forms are accepted.
   next tip index and last tip day; each download also stores its ETag and
   Last-Modified values). Progress chart history is not saved in
   `state.xml`. Set the environment
-  variable `LOCALIDM_STATE` to use another file (used for tests).
-- Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
-  removed from the file list after completion; the empty `.idm-temp` folder can
+  variable `AURORADM_STATE` to use another file (used for tests).
+- Temporary parts: `<save folder>\.aurora-temp\<id>\part_N.bin`. The part folder is
+  removed from the file list after completion; the empty `.aurora-temp` folder can
   stay.
 - Unfinished downloads pause when the app closes and resume from saved byte
   counts on the next start.
@@ -259,10 +258,10 @@ DetailsPage.xaml(.cs)         details content: header, cards, connections, butto
 Dialogs.cs                    Add URL, Batch, Speed Limiter, Find and About dialogs
 Dialogs/DownloadPropertiesDialog.cs  Download Properties dialog (info + description editor)
 Dialogs/OptionsDialog.cs      Options dialog (Appearance, General, Network, Speed Limiter, Proxy)
-Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
+Dialogs/QueueDialogs.cs       Aurora Queues, Enter queue name and Move to queue dialogs
 Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
 Dialogs/SchedulerDialog.cs    Scheduler dialog
-Dialogs/HelpDialog.cs         Local IDM Help dialog and Tip of the Day dialog
+Dialogs/HelpDialog.cs         Aurora Download Manager Help dialog and Tip of the Day dialog
 AppTheme.cs                   accent palette, theme choice, light/dark resources, title bar
 ViewModels.cs                 bindable rows/categories, status glyphs, formatting
 ProgressChart.cs              progress chart drawing on a Canvas (line, area, labels)
@@ -310,7 +309,7 @@ docs/images/                  screenshots used in this README
 - Real download: a 16 MB file served by a local HTTP Range test server
   downloaded with 8 connections; speed, progress, time left, categories and
   status bar updated live; details window showed active connections; final file
-  SHA-256 matched the source; state became `Completed`; `.idm-temp\<id>` was
+  SHA-256 matched the source; state became `Completed`; `.aurora-temp\<id>` was
   removed.
 - Headless mode: `winapp run . -- -d <url> -p <folder> -f <name> -q` exited with
   code 0, SHA-256 matched the source, and state became `Completed`.
@@ -343,7 +342,7 @@ List checks (UI automation):
   name and folder, and one existing URL; result: 2 items added with the right
   name and folder, 1 duplicate skipped (7 items total in `state.xml`).
 - Scheduler dialog: enabled the scheduler, set start 23:45, stop 06:30, cleared
-  Sunday and selected "Exit Local IDM"; an invalid time `25:99` showed the error
+  Sunday and selected "Exit Aurora Download Manager"; an invalid time `25:99` showed the error
   and kept the dialog open; saving wrote all fields to `state.xml` and the status
   bar showed "Scheduler: On".
 - Scheduled start: a queued 1 MiB local download with start time set to the
@@ -351,7 +350,7 @@ List checks (UI automation):
   source.
 - Scheduled stop: a queued item with stop time set to the current minute became
   `Paused`.
-- Scheduled exit: with stop action "Exit Local IDM" at the current minute, the
+- Scheduled exit: with stop action "Exit Aurora Download Manager" at the current minute, the
   app paused the queued item, closed itself, and `winapp run` returned exit 0.
 
 Proxy checks (UI automation and local test servers):
@@ -377,16 +376,16 @@ Confirm remove checks (UI automation):
 - Remove selected: the "Confirm deletion of downloads" dialog appeared with
   Delete and Cancel. Cancel kept the item and its temporary part files. Delete
   removed the item from the list and `state.xml`, and deleted its
-  `.idm-temp\<id>` folder. The item text was gone from the window.
+  `.aurora-temp\<id>` folder. The item text was gone from the window.
 - Remove Completed: the dialog appeared; Delete removed the completed item from
   the list and `state.xml` while the downloaded file stayed on disk.
 
 Named queue checks (UI automation and a slow local HTTP Range server):
 
 - Old state without queues: the app added the built-in Main queue on load; the
-  IDM Queues dialog listed "Main queue [default]" with 2 downloads (1 queued,
+  Aurora Queues dialog listed "Main queue [default]" with 2 downloads (1 queued,
   1 completed).
-- IDM Queues dialog: an empty queue name showed "Enter a queue name." and a
+- Aurora Queues dialog: an empty queue name showed "Enter a queue name." and a
   duplicate name (`night` after `Night`) showed "A queue with this name already
   exists." The dialog stayed open on both. New queues Night and Day were saved
   to `state.xml`; Rename changed Night to Night Shift.
@@ -453,14 +452,14 @@ Request settings checks (UI automation and local HTTP servers):
   showed `old.example.com`.
 - User-Agent preset: choosing "Firefox on Windows" changed the User-Agent box to
   `Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101
-  Firefox/121.0`. The text was then changed to `LocalIDM-UI-Agent/1.0`.
+  Firefox/121.0`. The text was then changed to `AuroraDM-UI-Agent/1.0`.
 - Timeouts and exceptions: set connect timeout 12 and read timeout 34. A
   300-character proxy exception showed "Each proxy exception must be 256
   characters or less." and the dialog stayed open. A valid list with a blank
   line and `127.0.0.1` / `*.example.com` was saved as two lines. `state.xml`
   stored the custom User-Agent, timeouts 12/34 and the two exceptions.
 - Saved User-Agent in a download: a headless download with the UI-saved state
-  sent `User-Agent: LocalIDM-UI-Agent/1.0` for the metadata request and all
+  sent `User-Agent: AuroraDM-UI-Agent/1.0` for the metadata request and all
   range requests; the 1 MiB file matched the source SHA-256.
 - Connect timeout: a local Range server delayed headers by 2.5 s. With connect
   timeout 1 s the download ended in `Error` with "The operation has timed out.";
@@ -588,12 +587,12 @@ automation and a local HTTP Range server):
   "The temporary folder was not found: ...". A valid existing folder was saved
   as `TempDir` in `state.xml`.
 - Custom temporary folder: a 2 MiB download with 2 connections wrote
-  `part_0.bin` and `part_1.bin` under `<temp>\LocalIDM\itemQ1\` (409,600 bytes
-  each while running) and did not create `dl\.idm-temp`. On completion the
+  `part_0.bin` and `part_1.bin` under `<temp>\AuroraDM\itemQ1\` (409,600 bytes
+  each while running) and did not create `dl\.aurora-temp`. On completion the
   2,097,152-byte file was in the save folder and the part folder was removed.
 - Default temporary folder: after clearing the temp folder in Options
   (`TempDir` empty), a new download wrote its parts under
-  `dl\.idm-temp\itemD1\` (393,216 bytes each).
+  `dl\.aurora-temp\itemD1\` (393,216 bytes each).
 - Remember last save folder: with the switch on, Add URL to `dl\saved` changed
   `DefaultSaveDir` to that folder and saved `saved1.bin` there (262,144 bytes).
   With the switch off, Add URL to `dl\other2` saved `saved5.bin` there and left
@@ -647,7 +646,7 @@ server with ETag and Last-Modified headers):
   `TipIndex` as 2. A relaunch on the same day showed no tip dialog. Help > "Tip
   of the Day..." then showed "Tip 3 of 12", "Next tip" showed "Tip 4 of 12", and
   Close saved `TipIndex` as 4.
-- Help dialog: Help > "Help contents" opened the "Local IDM Help" dialog with
+- Help dialog: Help > "Help contents" opened the "Aurora Download Manager Help" dialog with
   the Contents text; selecting "Tutorials" in the topic list showed the
   TUTORIALS text; Close closed it. Help > "Tutorials" opened the TUTORIALS
   topic directly, and Help > "Scheduler and queues help" opened the SCHEDULER
@@ -659,7 +658,7 @@ server with ETag and Last-Modified headers):
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
-feature list, compared with IDM 6.43 build 21 (main menu, help files, Options
+feature list (main menu, help files, Options
 tabs, dialogs, command line and installer script).
 
 - HTTP and HTTPS only (no FTP download yet; `ftp://` URLs pass the address
@@ -686,14 +685,14 @@ tabs, dialogs, command line and installer script).
   yet". Pauses leave a flat span on the line. The Download Complete dialog has
   only the Open file, Open folder and Close actions, and only the complete
   dialog has a show/hide switch.
-- The download quota counts bytes downloaded by Local IDM while the app runs
+- The download quota counts bytes downloaded by Aurora Download Manager while the app runs
   with the quota on; bytes downloaded while the quota was off are not added.
   When the limit is reached, active downloads pause, and they resume when the
   next period starts while the app is running. The post-download program runs
   with the file path as its only argument; its exit code and output are not
   checked. Server connection rules do not change the number saved on the
   download; they limit it at start time.
-- Part files go to the temporary folder when one is set, or to `.idm-temp` in
+- Part files go to the temporary folder when one is set, or to `.aurora-temp` in
   the save folder. Changing the temporary folder does not move existing parts;
   a paused download resumed after the change starts again from 0. The scheduler
   catches up only the latest missed start or stop, and only when the app starts;

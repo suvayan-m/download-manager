@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed class SiteLoginsResult
 {
@@ -125,7 +125,7 @@ public static partial class Dialogs
 
         TextBlock hint = new TextBlock
         {
-            Text = "Site logins give a user name and password for protected sites. Local IDM uses the login with the longest matching site address. For example, https://example.com/files/ applies to files under that folder. Passwords are stored in the local state.xml file.",
+            Text = "Site logins give a user name and password for protected sites. Aurora Download Manager uses the login with the longest matching site address. For example, https://example.com/files/ applies to files under that folder. Passwords are stored in the local state.xml file.",
             FontSize = 12,
             Foreground = AppTheme.NeutralSecondaryBrush,
             TextWrapping = TextWrapping.Wrap,

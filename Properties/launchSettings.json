@@ -1,9 +1,9 @@
 {
   "profiles": {
-    "LocalIDM (Package)": {
+    "AuroraDM (Package)": {
       "commandName": "MsixPackage"
     },
-    "LocalIDM (Unpackaged)": {
+    "AuroraDM (Unpackaged)": {
       "commandName": "Project"
     }
   }

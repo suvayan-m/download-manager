@@ -1,7 +1,7 @@
 #nullable disable
 using System;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     // Rules for the editable download description.
     public static class DownloadProperties

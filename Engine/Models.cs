@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Xml.Serialization;
 
-namespace LocalIDM
+namespace AuroraDM
 {
     [Serializable]
     public class CookieEntry
@@ -92,7 +92,7 @@ namespace LocalIDM
         public int DefaultConnections = 8;
         public string DefaultSaveDir = "";
         public bool RememberLastSavePath = false;   // update DefaultSaveDir from Add URL
-        public string TempDir = "";                 // empty = .idm-temp in the save folder
+        public string TempDir = "";                 // empty = .aurora-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
         public string ConnectionType = "LAN";    // connection type (Dial-up/DSL/Cable/LAN)
@@ -111,7 +111,7 @@ namespace LocalIDM
         public bool ShowStartDialog = true;      // show the file info dialog when adding a download
         public bool ShowProgressDialog = true;   // open the details window for new downloads
         public string CompleteSoundFile = "";    // sound played when a download completes
-        public bool StartWithWindows = false;   // start Local IDM with Windows
+        public bool StartWithWindows = false;   // start Aurora Download Manager with Windows
         public bool UseSpecialKeys = false;     // use special keys to force/prevent automatic downloads
         public bool ShutdownAfterComplete = false; // shut down the computer after a download completes
 

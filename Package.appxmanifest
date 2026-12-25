@@ -17,7 +17,7 @@
   <mp:PhoneIdentity PhoneProductId="43743C70-16E5-43D5-B539-BA6B419CC672" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>Local IDM</DisplayName>
+    <DisplayName>Aurora Download Manager</DisplayName>
     <PublisherDisplayName>AppPublisher</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:PackageIntegrity>
@@ -39,8 +39,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="Local IDM"
-        Description="Local IDM - Learning Clone"
+        DisplayName="Aurora Download Manager"
+        Description="Aurora Download Manager"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

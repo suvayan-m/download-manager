@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Windows.ApplicationModel.DataTransfer;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public sealed partial class DropTargetWindow : Window
 {
@@ -16,7 +16,7 @@ public sealed partial class DropTargetWindow : Window
     public DropTargetWindow()
     {
         InitializeComponent();
-        Title = "Local IDM - Drop target";
+        Title = "Aurora Download Manager - Drop target";
         int w = 260, h = 140;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(w, h));
         // allow drag over

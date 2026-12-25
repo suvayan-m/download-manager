@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.UI.Xaml;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public partial class App : Application
 {
@@ -18,12 +18,12 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        // State lives in %LOCALAPPDATA%\LocalIDM\data\state.xml.
-        // LOCALIDM_STATE overrides it (used by tests).
-        string stateOverride = Environment.GetEnvironmentVariable("LOCALIDM_STATE");
+        // State lives in %LOCALAPPDATA%\AuroraDM\data\state.xml.
+        // AURORADM_STATE overrides it (used by tests).
+        string stateOverride = Environment.GetEnvironmentVariable("AURORADM_STATE");
         string statePath = !string.IsNullOrEmpty(stateOverride)
             ? stateOverride
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalIDM", "data", "state.xml");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AuroraDM", "data", "state.xml");
         Engine = new DownloadEngine(statePath);
         AppTheme.Apply(Engine.State);
     }
@@ -37,7 +37,7 @@ public partial class App : Application
             try { w.Close(); } catch { }
         }
         DetailsWindows.Clear();
-        if (MainWindow is LocalIDM.MainWindow mw) mw.ReloadContent();
+        if (MainWindow is AuroraDM.MainWindow mw) mw.ReloadContent();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

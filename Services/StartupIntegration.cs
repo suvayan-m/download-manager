@@ -2,12 +2,12 @@
 using System;
 using Microsoft.Win32;
 
-namespace LocalIDM;
+namespace AuroraDM;
 
 public static class StartupIntegration
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "LocalIDM";
+    private const string ValueName = "AuroraDM";
 
     public static void Apply(bool enable)
     {
