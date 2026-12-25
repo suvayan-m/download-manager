@@ -13,7 +13,7 @@ namespace LocalIDM;
 
 public sealed class AddUrlResult
 {
-    public string Url, Folder, FileName, QueueId;
+    public string Url, Folder, FileName, QueueId, Referer;
     public int Connections;
     public bool StartNow;
 }
@@ -210,6 +210,7 @@ public static partial class Dialogs
         TextBox tbUrl = new TextBox { PlaceholderText = "https://example.com/file.zip", Text = initialUrl ?? "" };
         TextBox tbFolder = new TextBox { Text = folder ?? "" };
         TextBox tbFile = new TextBox { PlaceholderText = "Optional; taken from the URL if empty" };
+        TextBox tbReferer = new TextBox { PlaceholderText = "Optional; parent web page (http:// or https://)" };
         NumberBox nbConn = IntBox(connections, 1, 16);
         ComboBox cbQueue = BuildQueueCombo(queues, null, false);
         CheckBox cbStart = new CheckBox { Content = "Start download now", IsChecked = startNow };
@@ -223,6 +224,7 @@ public static partial class Dialogs
 
         StackPanel panel = new StackPanel { Spacing = 10, MinWidth = 460 };
         panel.Children.Add(Row("Address (URL):", tbUrl));
+        panel.Children.Add(Row("Referer (optional):", tbReferer));
         panel.Children.Add(Row("Save to folder:", FolderRow(owner, tbFolder)));
         panel.Children.Add(Row("Save as (optional):", tbFile));
         panel.Children.Add(Row("Connections:", nbConn));
@@ -242,9 +244,18 @@ public static partial class Dialogs
                 args.Cancel = true;
                 return;
             }
+            string refErr = RequestSettings.ValidateReferer(tbReferer.Text, out string referer);
+            if (refErr != null)
+            {
+                error.Text = refErr;
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
             res = new AddUrlResult
             {
                 Url = url,
+                Referer = referer,
                 Folder = (tbFolder.Text ?? "").Trim(),
                 FileName = (tbFile.Text ?? "").Trim(),
                 Connections = ReadInt(nbConn, 1, 16),

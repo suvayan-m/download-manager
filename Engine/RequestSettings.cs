@@ -57,6 +57,8 @@ namespace LocalIDM
         public const int DefaultConnectTimeoutSeconds = 30;
         public const int DefaultReadTimeoutSeconds = 60;
 
+        public const int MaxRefererLength = 2048;
+
         public const int MaxProxyExceptionLines = 100;
         public const int MaxProxyExceptionLength = 256;
 
@@ -91,6 +93,28 @@ namespace LocalIDM
         }
 
         public static string ResolveUserAgent(string value) => NormalizeUserAgent(value);
+
+        // Referer (parent web page): one line, http/https only, empty when not set.
+        public static string NormalizeReferer(string value)
+        {
+            string text = (value ?? "").Trim();
+            text = Regex.Replace(text, @"[\r\n\t]+", " ").Trim();
+            if (text.Length > MaxRefererLength) text = text.Substring(0, MaxRefererLength).Trim();
+            return text;
+        }
+
+        // Return an error message, or null; normalized receives the cleaned text.
+        public static string ValidateReferer(string value, out string normalized)
+        {
+            normalized = NormalizeReferer(value);
+            if (normalized.Length == 0) return null;
+            if (!normalized.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !normalized.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return "The referer must start with http:// or https://, or be empty.";
+            if (!Uri.TryCreate(normalized, UriKind.Absolute, out Uri _))
+                return "Enter a valid web address for the referer, or leave it empty.";
+            return null;
+        }
 
         private static int NormalizeTimeout(int seconds, int fallback)
         {

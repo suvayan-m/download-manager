@@ -57,6 +57,7 @@ public sealed partial class MainPage : Page
         sortAscending = engine.State.SortAscending;
         MiCategories.IsChecked = engine.State.ShowCategories;
         ApplyCategoriesVisibility();
+        ApplyListFont();
         UpdateSortIndicators();
 
         timer = DispatcherQueue.CreateTimer();
@@ -312,6 +313,12 @@ public sealed partial class MainPage : Page
             case "Description":
                 c = string.Compare(DownloadProperties.ShortText(a.Description), DownloadProperties.ShortText(b.Description), StringComparison.OrdinalIgnoreCase);
                 break;
+            case "LastTry":
+                c = a.LastTryTicks.CompareTo(b.LastTryTicks);
+                break;
+            case "Referer":
+                c = string.Compare(a.Referer ?? "", b.Referer ?? "", StringComparison.OrdinalIgnoreCase);
+                break;
             case "Url":
                 c = string.Compare(a.Url ?? "", b.Url ?? "", StringComparison.OrdinalIgnoreCase);
                 break;
@@ -355,6 +362,8 @@ public sealed partial class MainPage : Page
         SetHeader(HdrEta, "Time left", "Eta");
         SetHeader(HdrPath, "Save path", "Path");
         SetHeader(HdrDesc, "Description", "Description");
+        SetHeader(HdrLastTry, "Last try", "LastTry");
+        SetHeader(HdrReferer, "Referer", "Referer");
         SetHeader(HdrUrl, "URL", "Url");
     }
 
@@ -584,6 +593,8 @@ public sealed partial class MainPage : Page
         row.EtaText = etaText;
         row.PathText = dir ?? "";
         row.DescriptionText = DownloadProperties.ShortText(desc);
+        row.LastTryText = Ui.DateText(it.LastTryTicks);
+        row.RefererText = it.Referer ?? "";
         row.UrlText = url ?? "";
         row.Glyph = Ui.StatusGlyph(status);
         row.BarBrush = AppTheme.AccentBrush;
@@ -701,7 +712,7 @@ public sealed partial class MainPage : Page
         AddUrlResult r = await Dialogs.AddUrlAsync(App.MainWindow, initial, DefaultDir(),
             engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically, engine.Queues.All());
         if (r == null) return;
-        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections, r.QueueId);
+        DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections, r.QueueId, r.Referer);
         if (it == null)
         {
             await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
@@ -882,6 +893,8 @@ public sealed partial class MainPage : Page
         engine.State.ShowCompleteDialog = r.ShowCompleteDialog;
         engine.State.IgnoreFileModification = r.IgnoreFileModification;
         engine.State.ShowTipOfDay = r.ShowTipOfDay;
+        engine.State.ListFont = r.ListFont ?? "";
+        engine.State.ListFontSize = r.ListFontSize;
         engine.State.SpeedLimitKBps = r.SpeedLimit;
         engine.State.Theme = r.Theme ?? "system";
         engine.State.Accent = r.Accent ?? "system";
@@ -923,7 +936,19 @@ public sealed partial class MainPage : Page
             return;
         }
         lastClipText = await GetClipboardTextAsync();
+        ApplyListFont();
         UpdateStatus();
+    }
+
+    // Font of the download list. Row text blocks inherit the list font.
+    private void ApplyListFont()
+    {
+        string font = (engine.State.ListFont ?? "").Trim();
+        if (font.Length == 0) font = "Segoe UI Variable Text";
+        try { DownloadList.FontFamily = new FontFamily(font); }
+        catch { DownloadList.FontFamily = new FontFamily("Segoe UI Variable Text"); }
+        int size = engine.State.ListFontSize;
+        DownloadList.FontSize = size >= 9 && size <= 24 ? size : 13;
     }
 
     private async void OnAbout(object sender, RoutedEventArgs e)

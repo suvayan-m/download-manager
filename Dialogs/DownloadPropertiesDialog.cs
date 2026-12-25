@@ -9,7 +9,7 @@ namespace LocalIDM;
 
 public sealed class DownloadPropertiesInfo
 {
-    public string FileName, Url, Folder, Queue, Status, Size, Added, Completed, Description;
+    public string FileName, Url, Folder, Queue, Status, Size, Added, Completed, Description, LastTry, Referer;
 
     // Copy the item data under the engine lock, so the dialog shows a stable view.
     public static DownloadPropertiesInfo From(DownloadEngine engine, DownloadItem it)
@@ -26,6 +26,8 @@ public sealed class DownloadPropertiesInfo
             info.Size = it.FileSize > 0 ? DownloadEngine.FormatSize(it.FileSize) : "Unknown";
             info.Added = it.AddedTicks > 0 ? new DateTime(it.AddedTicks).ToString("yyyy-MM-dd HH:mm:ss") : "-";
             info.Completed = it.CompletedTicks > 0 ? new DateTime(it.CompletedTicks).ToString("yyyy-MM-dd HH:mm:ss") : "-";
+            info.LastTry = it.LastTryTicks > 0 ? new DateTime(it.LastTryTicks).ToString("yyyy-MM-dd HH:mm:ss") : "-";
+            info.Referer = it.Referer ?? "";
             info.Description = it.Description ?? "";
         }
         return info;
@@ -68,6 +70,8 @@ public static partial class Dialogs
         details.Children.Add(InfoRow("File size:", info.Size));
         details.Children.Add(InfoRow("Date added:", info.Added));
         details.Children.Add(InfoRow("Date completed:", info.Completed));
+        details.Children.Add(InfoRow("Last try date:", info.LastTry));
+        details.Children.Add(InfoRow("Referer:", info.Referer));
 
         TextBox tbDescription = new TextBox
         {

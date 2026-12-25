@@ -44,11 +44,13 @@ namespace LocalIDM
         public string Error;
         public long AddedTicks;
         public long CompletedTicks;
+        public long LastTryTicks;         // time of the last start attempt
         public int MaxConnections = 8;
         public string QueueId = "main";   // Download queue id; "main" is the built-in Main queue
         public string Description = "";    // Optional note, max 1000 characters
         public string ETag = "";           // server validator from the metadata response
         public string LastModified = "";   // server Last-Modified header
+        public string Referer = "";        // parent web page sent in the Referer header
         public long BytesDone;
         public List<Segment> Segments = new List<Segment>();
 
@@ -89,6 +91,8 @@ namespace LocalIDM
         public string SortColumn = "Added";   // Added, Name, Size, Progress, Status, Speed, Eta, Path, Url
         public bool SortAscending = true;
         public bool ShowCategories = true;
+        public string ListFont = "";          // empty = default list font
+        public int ListFontSize = 13;          // download list font size, 9-24
 
         // Scheduler: runs while the app is open, local time, 24-hour HH:mm.
         public bool SchedulerEnabled = false;

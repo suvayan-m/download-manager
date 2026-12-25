@@ -18,6 +18,8 @@ public sealed class OptionsResult
     public bool IgnoreFileModification, ShowTipOfDay;
     public int SpeedLimit;
     public string Theme, Accent;
+    public string ListFont;
+    public int ListFontSize;
     public bool UseProxy, ProxyBypassLocal;
     public string ProxyHost, ProxyUser, ProxyPassword;
     public int ProxyPort;
@@ -298,9 +300,29 @@ public static partial class Dialogs
         }
         cbAccent.SelectedIndex = accentIdx;
 
+        TextBox tbFont = new TextBox
+        {
+            Text = state.ListFont ?? "",
+            PlaceholderText = "Empty = Segoe UI Variable Text",
+            MaxLength = 64,
+            Width = 260,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        NumberBox nbFontSize = IntBox(state.ListFontSize >= 9 && state.ListFontSize <= 24 ? state.ListFontSize : 13, 9, 24);
+
         StackPanel appearance = new StackPanel { Spacing = 10 };
         appearance.Children.Add(Row("Theme:", cbTheme));
         appearance.Children.Add(Row("Accent colour:", cbAccent));
+        appearance.Children.Add(Row("Download list font:", tbFont));
+        appearance.Children.Add(Row("Download list font size:", nbFontSize));
+        appearance.Children.Add(new TextBlock
+        {
+            Text = "Type the name of an installed font, for example Consolas or Arial. The size is 9 to 24 points and applies to the download list only.",
+            FontSize = 12,
+            Foreground = AppTheme.NeutralSecondaryBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, -4, 0, 2),
+        });
 
         StackPanel panel = new StackPanel { Spacing = 12, MinWidth = 480 };
         panel.Children.Add(new TextBlock { Text = "Appearance", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = AppTheme.AccentTextBrush });
@@ -406,6 +428,8 @@ public static partial class Dialogs
                 SpeedLimit = ReadInt(nbLimit, 0, 1048576),
                 Theme = (cbTheme.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
                 Accent = (cbAccent.SelectedItem as ComboBoxItem)?.Tag as string ?? "system",
+                ListFont = (tbFont.Text ?? "").Trim(),
+                ListFontSize = ReadInt(nbFontSize, 9, 24),
                 UseProxy = useProxy,
                 ProxyHost = proxyHost,
                 ProxyPort = proxyPort,

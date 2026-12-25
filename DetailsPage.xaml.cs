@@ -108,6 +108,8 @@ public sealed partial class DetailsPage : Page
         long speedBps = 0;
         bool range = false;
         bool liveExists = false;
+        long lastTryT = 0;
+        string referer = "";
         int maxConn = 1;
         List<Segment> segs = new List<Segment>();
         long done = 0;
@@ -130,6 +132,8 @@ public sealed partial class DetailsPage : Page
                 maxConn = ServerConnectionRules.Apply(engine.State.ServerConnectionExceptions, live.Url, live.MaxConnections);
                 addedT = live.AddedTicks;
                 compT = live.CompletedTicks;
+                lastTryT = live.LastTryTicks;
+                referer = live.Referer ?? "";
                 speedBps = live.SpeedBps;
                 if (live.Segments != null)
                 {
@@ -187,6 +191,8 @@ public sealed partial class DetailsPage : Page
         SetText(ValAdded, addedT > 0 ? new DateTime(addedT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
         SetText(ValCompleted, compT > 0 ? new DateTime(compT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
         SetText(ValDesc, string.IsNullOrEmpty(desc) ? "-" : DownloadProperties.ShortText(desc));
+        SetText(ValLastTry, Ui.DateText(lastTryT));
+        SetText(ValReferer, string.IsNullOrEmpty(referer) ? "-" : referer);
 
         List<ProgressSample> samples = engine.History.Get(itemId);
         long sampleTick = samples.Count > 0 ? samples[samples.Count - 1].Ticks : 0;

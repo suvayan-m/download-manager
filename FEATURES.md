@@ -51,10 +51,10 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Drop target window | Pending | IDM's floating drop window for dragging links/files. |
 | Toolbar customisation | Pending | Customise toolbar, large/small buttons, look for new toolbars, "Neon" toolbar. |
 | Customise URL list / columns | Pending | IDM's column selection dialog. |
-| Font setting | Pending | IDM lets the user select the list font. |
+| Font setting | Done | Options > Appearance: download list font family (typed name) and size (9 to 24 points). Saved in `state.xml`. |
 | Download description field | Done | Editable Description column in the download list, sorted and searched by Find. Text is saved in `state.xml`; up to 1000 characters. The list shows the description on one line. |
-| Referer / parent web page columns | Pending | Not stored or shown. |
-| Last try date column | Pending | Only date added and date completed are shown. |
+| Referer / parent web page columns | Done | Optional Referer field in Add new download; stored per download and sent as the HTTP `Referer` header on metadata and segment requests; shown as a list column and in the Details window and Download Properties. |
+| Last try date column | Done | `LastTryTicks` is set when a download starts; shown as a sortable list column, in the Details window and in Download Properties. |
 | Tray icon | Pending | 3D style, classic style, do not show. |
 
 ## 2. Download engine and protocols

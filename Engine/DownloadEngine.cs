@@ -89,6 +89,9 @@ namespace LocalIDM
             QuotaService.Normalize(State);
             PostDownload.NormalizeState(State);
             State.TempDir = (State.TempDir ?? "").Trim();
+            State.ListFont = (State.ListFont ?? "").Trim();
+            if (State.ListFontSize < 9 || State.ListFontSize > 24) State.ListFontSize = 13;
+            foreach (DownloadItem it in State.Items) it.Referer = RequestSettings.NormalizeReferer(it.Referer);
             if (State.ScheduleLastStartTicks < 0) State.ScheduleLastStartTicks = 0;
             if (State.ScheduleLastStopTicks < 0) State.ScheduleLastStopTicks = 0;
         }
@@ -127,6 +130,8 @@ namespace LocalIDM
                     copy.SortColumn = string.IsNullOrEmpty(State.SortColumn) ? "Added" : State.SortColumn;
                     copy.SortAscending = State.SortAscending;
                     copy.ShowCategories = State.ShowCategories;
+                    copy.ListFont = (State.ListFont ?? "").Trim();
+                    copy.ListFontSize = State.ListFontSize >= 9 && State.ListFontSize <= 24 ? State.ListFontSize : 13;
                     copy.SchedulerEnabled = State.SchedulerEnabled;
                     copy.ScheduleStart = State.ScheduleStart;
                     copy.ScheduleStartTime = State.ScheduleStartTime ?? "01:00";
@@ -302,7 +307,7 @@ namespace LocalIDM
 
         // ---------- public operations ----------
 
-        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections, string queueId = null)
+        public DownloadItem AddDownload(string url, string saveDir, string fileName, bool startNow, int maxConnections, string queueId = null, string referer = null)
         {
             url = (url ?? "").Trim();
             if (url.Length == 0) return null;
@@ -321,6 +326,7 @@ namespace LocalIDM
             if (item.FileName == "download.bin" && string.IsNullOrEmpty(fileName)) item.FileName = "";
             item.Status = "Queued";
             item.AddedTicks = DateTime.Now.Ticks;
+            item.Referer = RequestSettings.NormalizeReferer(referer);
             item.MaxConnections = Math.Max(1, Math.Min(16, maxConnections <= 0 ? State.DefaultConnections : maxConnections));
 
             lock (Sync)
@@ -370,6 +376,7 @@ namespace LocalIDM
                 if (active.TryGetValue(item.Id, out stale)) return;
                 item.Status = "Downloading";
                 item.Error = null;
+                item.LastTryTicks = DateTime.Now.Ticks;
                 TaskContext ctx = new TaskContext();
                 ctx.Item = item;
                 ctx.TempDir = TempDirFor(item);
@@ -717,11 +724,16 @@ namespace LocalIDM
             return proxy;
         }
 
-        private HttpWebRequest CreateRequest(string url)
+        private HttpWebRequest CreateRequest(string url, string referer)
         {
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "GET";
             req.UserAgent = RequestSettings.ResolveUserAgent(State.UserAgent);
+            string refUrl = RequestSettings.NormalizeReferer(referer);
+            if (refUrl.Length > 0)
+            {
+                try { req.Referer = refUrl; } catch { }
+            }
             req.AllowAutoRedirect = true;
             req.Timeout = RequestSettings.ConnectTimeoutMs(State);
             req.ReadWriteTimeout = RequestSettings.ReadTimeoutMs(State);
@@ -756,7 +768,7 @@ namespace LocalIDM
 
         private void ResolveMeta(DownloadItem item)
         {
-            HttpWebRequest req = CreateRequest(item.Url);
+            HttpWebRequest req = CreateRequest(item.Url, item.Referer);
             req.AddRange(0, 0);
 
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
@@ -789,7 +801,7 @@ namespace LocalIDM
         {
             bool ignore;
             lock (Sync) { ignore = State.IgnoreFileModification; }
-            HttpWebRequest req = CreateRequest(item.Url);
+            HttpWebRequest req = CreateRequest(item.Url, item.Referer);
             req.AddRange(0, 0);
             try
             {
@@ -846,7 +858,7 @@ namespace LocalIDM
             if (item == null) return "Select a download first.";
             try
             {
-                HttpWebRequest req = CreateRequest(item.Url);
+                HttpWebRequest req = CreateRequest(item.Url, item.Referer);
                 req.AddRange(0, 0);
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 {
@@ -981,7 +993,7 @@ namespace LocalIDM
             long segLen = seg.End >= seg.Start ? (seg.End - seg.Start + 1) : -1;
             if (segLen >= 0 && seg.Done >= segLen) return;
 
-            HttpWebRequest req = CreateRequest(item.Url);
+            HttpWebRequest req = CreateRequest(item.Url, item.Referer);
             if (item.RangeSupported)
             {
                 req.AddRange(seg.Start + seg.Done, seg.End);
