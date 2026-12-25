@@ -203,9 +203,9 @@ All Site Grabber features except the kernel/native helpers are now implemented.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | IE browser helper object / click monitor | Not planned | Needs native COM DLLs and IE hooks. |
-| Chrome / Edge extensions | Not planned | Needs signed CRX packages and browser store listing. |
+| Chrome / Edge extensions | Done | Unpacked extension in BrowserExtension/ (manifest.json + background.js) loaded in developer mode. |
 | Firefox extensions / XPI / plugins | Not planned | Needs XPI packaging and Mozilla plugin DLLs. |
-| Native messaging host registration | Not planned | Needs a native messaging host exe and registry entries. |
+| Native messaging host registration | Done | NativeHost/ (C# console) + Install.ps1 registers HKCU entries for Chrome and Edge. |
 | Shell context-menu extension | Not planned | Needs native shell extension DLLs. |
 | Browser toolbar button | Done | Help > "Browser toolbar button...". |
 | "Integration into Microsoft Edge browser" dialog | Done | Tasks > "Integration into Microsoft Edge...". |
