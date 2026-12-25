@@ -4,8 +4,8 @@ This checklist compares the WinUI 3 **Aurora Download Manager** learning app wit
 found in the reference build 21 analysis (main menu, help files, strings, dialogs
 and installer script).
 
-Aurora Download Manager is a learning project. It is not connected to Tonec Inc. or Internet
-reference download manager, and it uses no third-party code, binaries or assets.
+Aurora Download Manager is a standalone project and uses no
+third-party code, binaries or assets.
 
 ## Status key
 
@@ -266,7 +266,7 @@ All Site Grabber features except the kernel/native helpers are now implemented.
 | Template Name | Done | Tasks > "Template name...". |
 | Rebooting computer | Done | Scheduler stop action reboots the computer. |
 | Browser details | Done | Tasks > "Browser details...". |
-| Internet Download Manager | Done | Shown as "Aurora Download Manager" main window and "Aurora Download Manager" dialogs. |
+| Reference app | Done | Shown as "Aurora Download Manager" main window and "Aurora Download Manager" dialogs. |
 | Enter queue name | Done | Opens from "Aurora Queues" > "New queue..." or "Rename...". Checks for an empty name, more than 64 characters, and duplicate names (case-insensitive). |
 | Aurora Queues | Done | Queue list with download counts; New queue..., Rename..., Delete queue, Start queue, Stop queue. |
 | Confirm deletion of downloads | Done | Dialog with Delete / Cancel appears before removing an item or all completed downloads. |

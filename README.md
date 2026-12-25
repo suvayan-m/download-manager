@@ -194,7 +194,7 @@ the project cache.
 
 ## Build and run
 
-From this folder (`local-idm-winui`):
+From the project folder:
 
 ```sh
 dotnet build

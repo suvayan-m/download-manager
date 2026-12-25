@@ -5,7 +5,7 @@ Set-Location "$root"
 dotnet build 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 # headless download
-$td = "$env:TEMP\idm-smoke"
+$td = "$env:TEMPurora-smoke"
 Remove-Item -Recurse -Force $td -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $td | Out-Null
 # requires a local test server on 127.0.0.1:8800
