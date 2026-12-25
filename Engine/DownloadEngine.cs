@@ -88,6 +88,9 @@ namespace LocalIDM
             ServerConnectionRules.NormalizeState(State);
             QuotaService.Normalize(State);
             PostDownload.NormalizeState(State);
+            State.TempDir = (State.TempDir ?? "").Trim();
+            if (State.ScheduleLastStartTicks < 0) State.ScheduleLastStartTicks = 0;
+            if (State.ScheduleLastStopTicks < 0) State.ScheduleLastStopTicks = 0;
         }
 
         public void Save()
@@ -111,6 +114,8 @@ namespace LocalIDM
                     copy.ClipboardMonitor = State.ClipboardMonitor;
                     copy.DefaultConnections = State.DefaultConnections;
                     copy.DefaultSaveDir = State.DefaultSaveDir;
+                    copy.RememberLastSavePath = State.RememberLastSavePath;
+                    copy.TempDir = (State.TempDir ?? "").Trim();
                     copy.StartDownloadsAutomatically = State.StartDownloadsAutomatically;
                     copy.ShowCompleteDialog = State.ShowCompleteDialog;
                     copy.Theme = State.Theme ?? "system";
@@ -126,6 +131,8 @@ namespace LocalIDM
                     copy.ScheduleDays = string.IsNullOrEmpty(State.ScheduleDays) ? "1,2,3,4,5,6,7" : State.ScheduleDays;
                     copy.ScheduleStopAction = State.ScheduleStopAction ?? "Stop";
                     copy.ScheduleQueueId = State.ScheduleQueueId ?? "";
+                    copy.ScheduleLastStartTicks = State.ScheduleLastStartTicks;
+                    copy.ScheduleLastStopTicks = State.ScheduleLastStopTicks;
                     copy.Queues = new List<DownloadQueue>();
                     foreach (DownloadQueue q in State.Queues)
                     {
@@ -179,8 +186,12 @@ namespace LocalIDM
 
         // ---------- helpers ----------
 
-        public static string TempDirFor(DownloadItem item)
+        // Part folder: <TempDir>\LocalIDM\<id> when a temporary folder is set,
+        // otherwise <save folder>\.idm-temp\<id>.
+        public string TempDirFor(DownloadItem item)
         {
+            string root = (State.TempDir ?? "").Trim();
+            if (root.Length > 0) return Path.Combine(Path.Combine(root, "LocalIDM"), item.Id);
             return Path.Combine(Path.Combine(item.SaveDir, ".idm-temp"), item.Id);
         }
 

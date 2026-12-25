@@ -690,7 +690,17 @@ public sealed partial class MainPage : Page
             engine.State.DefaultConnections, engine.State.StartDownloadsAutomatically, engine.Queues.All());
         if (r == null) return;
         DownloadItem it = engine.AddDownload(r.Url, r.Folder, r.FileName, r.StartNow, r.Connections, r.QueueId);
-        if (it == null) await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
+        if (it == null)
+        {
+            await ShowMessageAsync("Please enter an http://, https:// or ftp:// URL.");
+            return;
+        }
+        if (engine.State.RememberLastSavePath && !string.IsNullOrEmpty(r.Folder) &&
+            !string.Equals(engine.State.DefaultSaveDir, r.Folder, StringComparison.OrdinalIgnoreCase))
+        {
+            engine.State.DefaultSaveDir = r.Folder;
+            engine.Save();
+        }
         RefreshRows();
     }
 
@@ -767,6 +777,10 @@ public sealed partial class MainPage : Page
         engine.State.ScheduleDays = r.Days;
         engine.State.ScheduleStopAction = r.StopAction;
         engine.State.ScheduleQueueId = r.QueueId ?? "";
+        // New settings start counting from now; only later missed times catch up.
+        long nowTicks = DateTime.Now.Ticks;
+        engine.State.ScheduleLastStartTicks = nowTicks;
+        engine.State.ScheduleLastStopTicks = nowTicks;
         engine.Save();
         scheduler.Reset();
         UpdateStatus();
@@ -848,6 +862,8 @@ public sealed partial class MainPage : Page
         string oldTheme = engine.State.Theme ?? "system";
         string oldAccent = engine.State.Accent ?? "system";
         engine.State.DefaultSaveDir = r.Folder;
+        engine.State.RememberLastSavePath = r.RememberLastSavePath;
+        engine.State.TempDir = r.TempDir ?? "";
         engine.State.DefaultConnections = r.Connections;
         engine.State.StartDownloadsAutomatically = r.StartAutomatically;
         engine.State.ClipboardMonitor = r.Clipboard;

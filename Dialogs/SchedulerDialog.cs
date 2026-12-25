@@ -34,7 +34,7 @@ public static partial class Dialogs
         CheckBox cbEnabled = new CheckBox { Content = "Enable scheduler", IsChecked = state.SchedulerEnabled };
         TextBlock hint = new TextBlock
         {
-            Text = "The app must be open for scheduled actions to run. Times use the 24-hour clock, for example 23:30. The queue choice applies to both start and stop.",
+            Text = "Times use the 24-hour clock, for example 23:30. The queue choice applies to both start and stop. If the app is closed at a scheduled time, the latest missed action runs once at the next app start.",
             FontSize = 12,
             Foreground = AppTheme.NeutralSecondaryBrush,
             TextWrapping = TextWrapping.Wrap,

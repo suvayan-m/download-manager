@@ -77,8 +77,11 @@ Full status of every implemented, partial and pending feature:
   when stopping: "Stop all downloads" or "Exit Local IDM". The queue choice
   applies to both scheduled start and stop. The dialog checks for valid times,
   at least one day and at least one action. The scheduler runs while the app is
-  open and triggers each action once in its scheduled minute. Settings are saved
-  in `state.xml`; the status bar shows "Scheduler: On" or "Scheduler: Off".
+  open and triggers each action once in its scheduled minute. If a scheduled
+  start or stop passed while the app was closed, the latest missed occurrence
+  runs once at the next app start; saving scheduler settings starts counting
+  from the save time. Settings are saved in `state.xml`; the status bar shows
+  "Scheduler: On" or "Scheduler: Off".
 - **Named queues:** Tasks > "Queues..." (or the Queues toolbar button) opens
   "IDM Queues". It lists the built-in Main queue and custom queues with download
   counts. New queue and Rename open "Enter queue name" (empty, length and
@@ -119,12 +122,18 @@ Full status of every implemented, partial and pending feature:
   button). After each completed download, Local IDM starts the program and
   passes the full path of the finished file as an argument. Missing or
   relative paths are rejected in Options with an error.
+- **Download folders:** Options > General has the default download folder, a
+  temporary folder for part files (empty keeps `.idm-temp` in the save folder;
+  when set, parts go to `<temporary folder>\LocalIDM\<download id>`), and
+  "Remember the last folder used in Add URL as the default folder". With that
+  switch on, a successful Add URL saves its folder as the default folder.
 - **Options:** appearance (theme and accent colour), default download folder,
-  default connections (1-16), start downloads automatically, clipboard monitor,
-  show the Download Complete dialog, program to run after a download, network
-  settings (User-Agent preset/custom text, connect/read timeouts, server
-  connection exceptions), speed limiter in KB/s, download quota, and proxy
-  settings with proxy exceptions. The Options dialog is in
+  temporary folder, remember last Add URL folder, default connections (1-16),
+  start downloads automatically, clipboard monitor, show the Download Complete
+  dialog, program to run after a download, network settings (User-Agent
+  preset/custom text, connect/read timeouts, server connection exceptions),
+  speed limiter in KB/s, download quota, and proxy settings with proxy
+  exceptions. The Options dialog is in
   `Dialogs/OptionsDialog.cs` and its content scrolls when the window is short.
 - **Proxy:** Options > Proxy has "Use a proxy server", proxy host, port, optional
   user name and password (Basic proxy authentication), "Do not use the proxy for
@@ -207,8 +216,9 @@ Both `-x` and `/x` forms are accepted.
   descriptions, queues, queue ids, scheduler queue choice, site logins,
   User-Agent, connect/read timeouts, proxy exceptions and other settings,
   including proxy and site login passwords in plain text, server connection
-  exceptions, quota settings with used bytes and period start, and the
-  post-download program path). Progress chart history is not saved in
+  exceptions, quota settings with used bytes and period start, the
+  post-download program path, temporary folder, remember-folder switch and
+  scheduler last-run times). Progress chart history is not saved in
   `state.xml`. Set the environment
   variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
@@ -548,6 +558,39 @@ and a local throttled HTTP Range server):
   limits (100 rules / 16 connections), and visual review with a screenshot
   (UI automation tree only).
 
+Temporary folder, remember save folder and scheduler catch-up checks (UI
+automation and a local HTTP Range server):
+
+- Options temporary folder: `parts_rel` showed "Enter a full path for the
+  temporary folder, or leave it empty."; `C:\Windows\missing_tmp_xyz` showed
+  "The temporary folder was not found: ...". A valid existing folder was saved
+  as `TempDir` in `state.xml`.
+- Custom temporary folder: a 2 MiB download with 2 connections wrote
+  `part_0.bin` and `part_1.bin` under `<temp>\LocalIDM\itemQ1\` (409,600 bytes
+  each while running) and did not create `dl\.idm-temp`. On completion the
+  2,097,152-byte file was in the save folder and the part folder was removed.
+- Default temporary folder: after clearing the temp folder in Options
+  (`TempDir` empty), a new download wrote its parts under
+  `dl\.idm-temp\itemD1\` (393,216 bytes each).
+- Remember last save folder: with the switch on, Add URL to `dl\saved` changed
+  `DefaultSaveDir` to that folder and saved `saved1.bin` there (262,144 bytes).
+  With the switch off, Add URL to `dl\other2` saved `saved5.bin` there and left
+  `DefaultSaveDir` as `dl\saved`.
+- Scheduler start catch-up: seeded an enabled start at the current time minus
+  2 minutes, today selected, last start 3 hours earlier and one queued item. On
+  app start the queued item started and completed (262,144 bytes), the file was
+  saved, and `ScheduleLastStartTicks` became today at that time. A relaunch did
+  not trigger it again.
+- Scheduler stop catch-up: seeded a stop at the current time minus 2 minutes
+  with action Stop and one queued item. On app start the item became `Paused`,
+  no file was created and `ScheduleLastStopTicks` was updated. A relaunch did
+  not repeat it.
+- Scheduler dialog save: pressing OK set both `ScheduleLastStartTicks` and
+  `ScheduleLastStopTicks` to the save time (2 seconds before the check).
+- Not checked: the `...` folder picker buttons, changing the temporary folder
+  while a download is paused and then resuming it, the Exit action on a
+  caught-up stop, and visual review with a screenshot (UI automation tree only).
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -585,6 +628,12 @@ tabs, dialogs, command line and installer script).
   with the file path as its only argument; its exit code and output are not
   checked. Server connection rules do not change the number saved on the
   download; they limit it at start time.
+- Part files go to the temporary folder when one is set, or to `.idm-temp` in
+  the save folder. Changing the temporary folder does not move existing parts;
+  a paused download resumed after the change starts again from 0. The scheduler
+  catches up only the latest missed start or stop, and only when the app starts;
+  it still does not run while the app is closed. Remember last save folder
+  updates the default folder only after a successful Add URL.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.

@@ -1,25 +1,24 @@
 #nullable disable
 using System;
+using System.Globalization;
 
 namespace LocalIDM
 {
     // Runs the scheduler rules while the app is open. The page only ticks and handles exit.
+    // A scheduled time missed while the app was closed runs once at the next check:
+    // the latest occurrence after the last run is used.
     public sealed class SchedulerService
     {
         private readonly DownloadEngine engine;
-        private string lastStartDay = "";
-        private string lastStopDay = "";
 
         public SchedulerService(DownloadEngine engine)
         {
             this.engine = engine;
         }
 
-        // Call after scheduler settings change so the next run can trigger again.
+        // Kept for the page after settings change; the state tracks the last run times.
         public void Reset()
         {
-            lastStartDay = "";
-            lastStopDay = "";
         }
 
         public static bool IsDayOn(string days, DayOfWeek day)
@@ -34,35 +33,60 @@ namespace LocalIDM
             return false;
         }
 
+        // Latest scheduled time that is not after now, within the last 7 days.
+        public static bool TryLatestOccurrence(DateTime now, string timeText, string days, out DateTime when)
+        {
+            when = default(DateTime);
+            string[] formats = { "HH:mm", "H:mm" };
+            if (!DateTime.TryParseExact((timeText ?? "").Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed))
+                return false;
+            for (int back = 0; back <= 7; back++)
+            {
+                DateTime day = now.Date.AddDays(-back);
+                if (!IsDayOn(days, day.DayOfWeek)) continue;
+                DateTime candidate = day + parsed.TimeOfDay;
+                if (candidate <= now)
+                {
+                    when = candidate;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // Run one check. Returns true when the app should exit (scheduled stop action Exit).
         public bool Check(DateTime now)
         {
             AppState state = engine.State;
             if (state == null || !state.SchedulerEnabled) return false;
-            string today = now.ToString("yyyy-MM-dd");
-            string hm = now.ToString("HH:mm");
-            if (!IsDayOn(state.ScheduleDays, now.DayOfWeek)) return false;
-
+            bool exit = false;
+            bool changed = false;
             string queueId = state.ScheduleQueueId ?? "";
-            if (state.ScheduleStart && hm == (state.ScheduleStartTime ?? "") && lastStartDay != today)
+
+            if (state.ScheduleStart &&
+                TryLatestOccurrence(now, state.ScheduleStartTime, state.ScheduleDays, out DateTime startWhen) &&
+                startWhen.Ticks > state.ScheduleLastStartTicks)
             {
-                lastStartDay = today;
+                state.ScheduleLastStartTicks = startWhen.Ticks;
+                changed = true;
                 if (string.IsNullOrEmpty(queueId)) engine.StartQueued();
                 else engine.Queues.Start(queueId);
             }
 
-            if (state.ScheduleStop && hm == (state.ScheduleStopTime ?? "") && lastStopDay != today)
+            if (state.ScheduleStop &&
+                TryLatestOccurrence(now, state.ScheduleStopTime, state.ScheduleDays, out DateTime stopWhen) &&
+                stopWhen.Ticks > state.ScheduleLastStopTicks)
             {
-                lastStopDay = today;
+                state.ScheduleLastStopTicks = stopWhen.Ticks;
+                changed = true;
                 if (string.IsNullOrEmpty(queueId)) engine.PauseAll();
                 else engine.Queues.Stop(queueId);
                 if (string.Equals(state.ScheduleStopAction, "Exit", StringComparison.OrdinalIgnoreCase))
-                {
-                    engine.Save();
-                    return true;
-                }
+                    exit = true;
             }
-            return false;
+
+            if (changed) engine.Save();
+            return exit;
         }
     }
 }

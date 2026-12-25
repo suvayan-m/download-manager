@@ -74,6 +74,8 @@ namespace LocalIDM
         public bool ClipboardMonitor = false;
         public int DefaultConnections = 8;
         public string DefaultSaveDir = "";
+        public bool RememberLastSavePath = false;   // update DefaultSaveDir from Add URL
+        public string TempDir = "";                 // empty = .idm-temp in the save folder
         public bool StartDownloadsAutomatically = true;
         public bool ShowCompleteDialog = true;   // show the Download Complete dialog when a download finishes
         public string Theme = "system";       // system, light, dark
@@ -91,6 +93,8 @@ namespace LocalIDM
         public string ScheduleDays = "1,2,3,4,5,6,7";   // ISO day numbers: 1=Mon ... 7=Sun
         public string ScheduleStopAction = "Stop";      // Stop or Exit
         public string ScheduleQueueId = "";             // empty = all queues; otherwise one queue id
+        public long ScheduleLastStartTicks = 0;         // time of the last scheduled start occurrence
+        public long ScheduleLastStopTicks = 0;          // time of the last scheduled stop occurrence
 
         // Proxy: manual HTTP proxy for downloads.
         public bool UseProxy = false;

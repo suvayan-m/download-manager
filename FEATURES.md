@@ -90,7 +90,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Media / video capture | Pending | IDM network monitoring modules and video capture panel. |
 | Download quotas | Done | Options > Download Quota: turn the quota on, set a limit in MB (1-1048576) and a period in hours (1-168). When the limit is reached, active downloads pause, queued downloads wait, and they resume when the next period starts. Used bytes and period start are saved in `state.xml`; the status bar shows "Quota: used / limit". |
 | Server connection exceptions | Done | Options > Network: one `host=connections` rule per line (`example.com=2` or `*.example.com=1`, 1-16 connections, up to 100 lines, 256 characters each). Matching downloads use the lower connection count for their segments, and the Details window shows the effective maximum. |
-| Temporary directory setting | Pending | IDM lets the user move the temporary part directory. |
+| Temporary directory setting | Done | Options > General > "Temporary folder": part files go to `<temporary folder>\LocalIDM\<download id>`. Empty keeps the parts in `<save folder>\.idm-temp\<id>`. The folder must already exist; a relative path or missing folder shows an error. Changing it does not move parts of paused downloads. |
 | Ignore file modification time when resuming | Pending | No option for servers that change file times. |
 | Antivirus run on completion | Done | Options > General: "Run after download" with a full path to a program or script (Browse... button). The finished file path is passed as an argument. Missing or relative paths are rejected in Options; a program that fails to start is ignored. |
 | Download complete sound / event sounds | Pending | IDM Sounds options and separate sound events. |
@@ -134,7 +134,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Scheduler without the app open (service) | Pending | No background service or Windows task. |
 | Shut down computer after completion | Pending | IDM "Shut down" / "Rebooting computer" actions. |
 | Modem hang-up after completion | Pending | `/h` is accepted but inert. |
-| Catch-up for missed scheduled times | Pending | Tasks only run if the app is open in that minute. |
+| Catch-up for missed scheduled times | Done | A scheduled start or stop missed while the app was closed (or between checks) runs once at the next app start: the latest occurrence after the last run is used, and the same time does not run twice. Saving scheduler settings starts counting from the save time. Stop action Exit also applies to a caught-up stop. |
 
 ## 5. Options and settings
 
@@ -160,8 +160,8 @@ General, Network, Speed Limiter, Download Quota and Proxy sections.
 | Connection: download quotas | Done | Options > Download Quota: MB per period hours; pauses downloads at the limit and resumes them in the next period. |
 | Save To: default download folder | Done | Folder picker in Options and Add URL. |
 | Save To: category folders / properties | Pending | Only one default folder; categories do not have their own folders. |
-| Save To: remember last save path | Pending | No option to update default from Add URL. |
-| Save To: temporary directory | Pending | Temp parts are always under the save folder. |
+| Save To: remember last save path | Done | Options > General: "Remember the last folder used in Add URL as the default folder". When on, a successful Add URL saves its folder as the default download folder. |
+| Save To: temporary directory | Done | Options > General > "Temporary folder" (folder picker); empty keeps `.idm-temp` in the save folder. |
 | Downloads: start downloads automatically | Done | Options checkbox. |
 | Downloads: hide / show download dialogs | Partial | Options > General has "Show the Download Complete dialog when a download finishes" (on by default). Start and progress dialog options are not implemented. |
 | Downloads: ignore file modification time | Pending | No resume option for changed file times. |

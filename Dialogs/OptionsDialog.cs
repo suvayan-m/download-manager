@@ -11,7 +11,8 @@ namespace LocalIDM;
 
 public sealed class OptionsResult
 {
-    public string Folder;
+    public string Folder, TempDir;
+    public bool RememberLastSavePath;
     public int Connections;
     public bool StartAutomatically, Clipboard, ShowCompleteDialog;
     public int SpeedLimit;
@@ -36,6 +37,11 @@ public static partial class Dialogs
         TextBox tbFolder = new TextBox
         {
             Text = string.IsNullOrEmpty(state.DefaultSaveDir) ? currentDir : state.DefaultSaveDir,
+        };
+        TextBox tbTempDir = new TextBox
+        {
+            Text = state.TempDir ?? "",
+            PlaceholderText = "Optional; empty = .idm-temp in the save folder",
         };
         NumberBox nbConn = IntBox(state.DefaultConnections, 1, 16);
         CheckBox cbStart = new CheckBox
@@ -205,13 +211,22 @@ public static partial class Dialogs
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
 
+        CheckBox cbRemember = new CheckBox
+        {
+            Content = "Remember the last folder used in Add URL as the default folder",
+            IsChecked = state.RememberLastSavePath,
+        };
+
         StackPanel general = new StackPanel { Spacing = 10 };
         general.Children.Add(Row("Default download folder:", FolderRow(owner, tbFolder)));
+        general.Children.Add(Row("Temporary folder:", FolderRow(owner, tbTempDir)));
+        general.Children.Add(new TextBlock { Text = "Part files go to <temporary folder>\\LocalIDM\\<download id>. Leave this empty to keep them in the .idm-temp folder next to the downloaded file. Changing this does not move parts of downloads that are already paused.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(Row("Default connections:", nbConn));
         general.Children.Add(new TextBlock { Text = "1 to 16 connections per download.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, Margin = new Thickness(0, -4, 0, 2) });
         general.Children.Add(cbStart);
         general.Children.Add(cbClip);
         general.Children.Add(cbComplete);
+        general.Children.Add(cbRemember);
         general.Children.Add(Row("Run after download:", FileRow(owner, tbAv)));
         general.Children.Add(new TextBlock { Text = "The full path of the finished download is passed as an argument. Useful for an antivirus scan. Leave empty to turn this off.", FontSize = 12, Foreground = AppTheme.NeutralSecondaryBrush, TextWrapping = TextWrapping.Wrap });
 
@@ -344,10 +359,30 @@ public static partial class Dialogs
                 args.Cancel = true;
                 return;
             }
+            string tempDir = (tbTempDir.Text ?? "").Trim();
+            if (tempDir.Length > 0)
+            {
+                if (!Path.IsPathRooted(tempDir))
+                {
+                    error.Text = "Enter a full path for the temporary folder, or leave it empty.";
+                    error.Visibility = Visibility.Visible;
+                    args.Cancel = true;
+                    return;
+                }
+                if (!Directory.Exists(tempDir))
+                {
+                    error.Text = "The temporary folder was not found: " + tempDir;
+                    error.Visibility = Visibility.Visible;
+                    args.Cancel = true;
+                    return;
+                }
+            }
             error.Visibility = Visibility.Collapsed;
             res = new OptionsResult
             {
                 Folder = (tbFolder.Text ?? "").Trim(),
+                TempDir = tempDir,
+                RememberLastSavePath = cbRemember.IsChecked == true,
                 Connections = ReadInt(nbConn, 1, 16),
                 StartAutomatically = cbStart.IsChecked == true,
                 Clipboard = cbClip.IsChecked == true,
