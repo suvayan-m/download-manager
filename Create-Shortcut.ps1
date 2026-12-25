@@ -1,16 +1,13 @@
 # Creates a Start menu shortcut for Local IDM.
-# Run from the project folder after a build.
-$exe = Join-Path $PSScriptRoot "bin\Debug\net10.0-windows10.0.26100.0\win-x64\LocalIDM.exe"
-if (-not (Test-Path $exe)) {
-    Write-Host "Build the app first: dotnet build"
-    exit 1
-}
+# The app is a packaged (MSIX) app, so the shortcut launches it through
+# the shell instead of the raw exe (the raw exe cannot run outside the package).
+$aumid = "43743C70-16E5-43D5-B539-BA6B419CC672_1z32rh13vfry6!App"
 $shell = New-Object -ComObject WScript.Shell
 $start = [Environment]::GetFolderPath("StartMenu")
 $lnk = Join-Path $start "Local IDM.lnk"
 $sc = $shell.CreateShortcut($lnk)
-$sc.TargetPath = $exe
-$sc.WorkingDirectory = Split-Path $exe
+$sc.TargetPath = "explorer.exe"
+$sc.Arguments = "shell:AppsFolder\$aumid"
 $sc.Description = "Local IDM - Learning Clone"
 $sc.Save()
 Write-Host "Shortcut created: $lnk"
