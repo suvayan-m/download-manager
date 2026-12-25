@@ -74,6 +74,7 @@ namespace LocalIDM
             QueueService.Normalize(State);
             SiteLoginService.Normalize(State);
             RequestSettings.Normalize(State);
+            DownloadProperties.NormalizeState(State);
         }
 
         public void Save()
@@ -87,6 +88,7 @@ namespace LocalIDM
                     QueueService.Normalize(State);
                     SiteLoginService.Normalize(State);
                     RequestSettings.Normalize(State);
+                    DownloadProperties.NormalizeState(State);
                     foreach (DownloadItem it in State.Items) it.BytesDone = it.TotalDone();
                     AppState copy = new AppState();
                     copy.SpeedLimitKBps = State.SpeedLimitKBps;
@@ -380,6 +382,20 @@ namespace LocalIDM
                 }
             }
             return null;
+        }
+
+        // Set the description of a download. Returns true when the text changed.
+        public bool SetDescription(DownloadItem item, string description)
+        {
+            if (item == null) return false;
+            string d = DownloadProperties.NormalizeDescription(description);
+            lock (Sync)
+            {
+                if (string.Equals(item.Description ?? "", d, StringComparison.Ordinal)) return false;
+                item.Description = d;
+            }
+            Save();
+            return true;
         }
 
         // Clear the parts of a failed or completed download and start it again.

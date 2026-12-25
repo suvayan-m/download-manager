@@ -98,6 +98,7 @@ public sealed partial class DetailsPage : Page
         string name = "";
         string url = "";
         string folder = "";
+        string desc = "";
         string queueId = QueueService.DefaultQueueId;
         long size = 0;
         long addedT = 0;
@@ -120,6 +121,7 @@ public sealed partial class DetailsPage : Page
                 name = live.FileName;
                 url = live.Url;
                 folder = live.SaveDir;
+                desc = live.Description;
                 queueId = QueueService.ResolveQueueIdLocked(engine.State, live.QueueId);
                 size = live.FileSize;
                 range = live.RangeSupported;
@@ -182,6 +184,7 @@ public sealed partial class DetailsPage : Page
         SetText(ValRange, range ? "Yes" : "No (single stream)");
         SetText(ValAdded, addedT > 0 ? new DateTime(addedT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
         SetText(ValCompleted, compT > 0 ? new DateTime(compT).ToString("yyyy-MM-dd HH:mm:ss") : "-");
+        SetText(ValDesc, string.IsNullOrEmpty(desc) ? "-" : DownloadProperties.ShortText(desc));
 
         BtnStart.IsEnabled = liveExists && status != "Downloading" && status != "Completed";
         BtnStartText.Text = (status == "Paused" || status == "Error" || status == "Queued") ? "Resume" : "Start";
@@ -293,6 +296,17 @@ public sealed partial class DetailsPage : Page
             }
         }
         catch { }
+    }
+
+    private async void OnProperties(object sender, RoutedEventArgs e)
+    {
+        DownloadItem it = engine?.FindItem(itemId);
+        if (it == null) return;
+        DownloadPropertiesInfo info = DownloadPropertiesInfo.From(engine, it);
+        DownloadPropertiesResult r = await Dialogs.DownloadPropertiesAsync(hostWindow, info);
+        if (r == null) return;
+        engine.SetDescription(it, r.Description);
+        UpdateView();
     }
 
     private void OnCopyUrl(object sender, RoutedEventArgs e)

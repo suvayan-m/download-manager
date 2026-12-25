@@ -52,7 +52,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Toolbar customisation | Pending | Customise toolbar, large/small buttons, look for new toolbars, "Neon" toolbar. |
 | Customise URL list / columns | Pending | IDM's column selection dialog. |
 | Font setting | Pending | IDM lets the user select the list font. |
-| Download description field | Pending | Editable description column; not in Add URL or list. |
+| Download description field | Done | Editable Description column in the download list, sorted and searched by Find. Text is saved in `state.xml`; up to 1000 characters. The list shows the description on one line. |
 | Referer / parent web page columns | Pending | Not stored or shown. |
 | Last try date column | Pending | Only date added and date completed are shown. |
 | Tray icon | Pending | 3D style, classic style, do not show. |
@@ -111,7 +111,7 @@ Download Manager (IDM), and it uses no IDM code, binaries or assets.
 | Start / Resume, Stop | Done | Buttons in the bottom bar. |
 | Open File, Open Folder, Copy URL, Close | Done | Buttons in the bottom bar. |
 | Download progress chart | Pending | IDM shows a chart/graph of the download progress. |
-| Download Properties / description editing | Pending | IDM's properties dialog for description and other fields. |
+| Download Properties / description editing | Done | "Download Properties" dialog (Downloads menu, context menu, Details window Properties button) shows read-only file name, URL, folder, queue, status, size and dates, plus an editable description (up to 1000 characters, multiline). The Details window shows the description. |
 | Download Complete dialog | Pending | IDM's completion dialog with actions. |
 
 ## 4. Scheduler and queues

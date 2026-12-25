@@ -248,6 +248,9 @@ public sealed partial class MainPage : Page
             case "Path":
                 c = string.Compare(a.SaveDir ?? "", b.SaveDir ?? "", StringComparison.OrdinalIgnoreCase);
                 break;
+            case "Description":
+                c = string.Compare(DownloadProperties.ShortText(a.Description), DownloadProperties.ShortText(b.Description), StringComparison.OrdinalIgnoreCase);
+                break;
             case "Url":
                 c = string.Compare(a.Url ?? "", b.Url ?? "", StringComparison.OrdinalIgnoreCase);
                 break;
@@ -290,6 +293,7 @@ public sealed partial class MainPage : Page
         SetHeader(HdrSpeed, "Speed", "Speed");
         SetHeader(HdrEta, "Time left", "Eta");
         SetHeader(HdrPath, "Save path", "Path");
+        SetHeader(HdrDesc, "Description", "Description");
         SetHeader(HdrUrl, "URL", "Url");
     }
 
@@ -369,7 +373,7 @@ public sealed partial class MainPage : Page
         {
             int i = (start + n) % Rows.Count;
             DownloadRow r = Rows[i];
-            string hay = (r.Name ?? "") + "\n" + (r.UrlText ?? "") + "\n" + (r.PathText ?? "") + "\n" + (r.StatusText ?? "");
+            string hay = (r.Name ?? "") + "\n" + (r.UrlText ?? "") + "\n" + (r.PathText ?? "") + "\n" + (r.StatusText ?? "") + "\n" + (r.DescriptionText ?? "");
             if (hay.IndexOf(findTerm, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 DownloadList.SelectedItem = r;
@@ -478,7 +482,7 @@ public sealed partial class MainPage : Page
 
     private void ApplyRow(DownloadRow row, DownloadItem it)
     {
-        string name, url, dir, status, err;
+        string name, url, dir, status, err, desc;
         long size, done = 0, speed;
         bool range;
         lock (engine.Sync)
@@ -491,6 +495,7 @@ public sealed partial class MainPage : Page
             size = it.FileSize;
             range = it.RangeSupported;
             speed = it.SpeedBps;
+            desc = it.Description;
             if (it.Segments != null)
             {
                 foreach (Segment s in it.Segments) done += s.Done;
@@ -517,6 +522,7 @@ public sealed partial class MainPage : Page
         row.SpeedText = speedText;
         row.EtaText = etaText;
         row.PathText = dir ?? "";
+        row.DescriptionText = DownloadProperties.ShortText(desc);
         row.UrlText = url ?? "";
         row.Glyph = Ui.StatusGlyph(status);
         row.BarBrush = AppTheme.AccentBrush;
@@ -913,6 +919,24 @@ public sealed partial class MainPage : Page
     }
 
     private void OnDetails(object sender, RoutedEventArgs e) => ShowDetails();
+
+    // ---------- properties and description ----------
+
+    private async void OnProperties(object sender, RoutedEventArgs e) => await ShowPropertiesAsync();
+
+    private async Task ShowPropertiesAsync()
+    {
+        DownloadItem it = SelectedItem();
+        if (it == null)
+        {
+            await ShowMessageAsync("Select a download first.");
+            return;
+        }
+        DownloadPropertiesInfo info = DownloadPropertiesInfo.From(engine, it);
+        DownloadPropertiesResult r = await Dialogs.DownloadPropertiesAsync(App.MainWindow, info);
+        if (r == null) return;
+        if (engine.SetDescription(it, r.Description)) RefreshRows();
+    }
 
     private void OnOpenFile(object sender, RoutedEventArgs e)
     {

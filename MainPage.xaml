@@ -79,6 +79,9 @@
                     <MenuFlyoutItem Text="Details..." Click="OnDetails">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Properties..." Click="OnProperties">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
                     <MenuFlyoutItem Text="Open file" Click="OnOpenFile">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8A5;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -232,13 +235,14 @@
                             </Style>
                         </Grid.Resources>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="220" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="96" />
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="88" />
+                            <ColumnDefinition Width="116" />
+                            <ColumnDefinition Width="74" />
+                            <ColumnDefinition Width="64" />
                             <ColumnDefinition Width="130" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="70" />
-                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="130" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button x:Name="HdrName" Grid.Column="0" Style="{StaticResource HeaderButtonStyle}" Content="File name" Tag="Name" Click="OnSortClick" />
@@ -248,7 +252,8 @@
                         <Button x:Name="HdrSpeed" Grid.Column="4" Style="{StaticResource HeaderButtonStyle}" Content="Speed" Tag="Speed" Click="OnSortClick" />
                         <Button x:Name="HdrEta" Grid.Column="5" Style="{StaticResource HeaderButtonStyle}" Content="Time left" Tag="Eta" Click="OnSortClick" />
                         <Button x:Name="HdrPath" Grid.Column="6" Style="{StaticResource HeaderButtonStyle}" Content="Save path" Tag="Path" Click="OnSortClick" />
-                        <Button x:Name="HdrUrl" Grid.Column="7" Style="{StaticResource HeaderButtonStyle}" Content="URL" Tag="Url" Click="OnSortClick" />
+                        <Button x:Name="HdrDesc" Grid.Column="7" Style="{StaticResource HeaderButtonStyle}" Content="Description" Tag="Description" Click="OnSortClick" />
+                        <Button x:Name="HdrUrl" Grid.Column="8" Style="{StaticResource HeaderButtonStyle}" Content="URL" Tag="Url" Click="OnSortClick" />
                     </Grid>
                 </Border>
 
@@ -285,6 +290,9 @@
                             <MenuFlyoutItem Text="Details..." Click="OnDetails">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
+                            <MenuFlyoutItem Text="Properties..." Click="OnProperties">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem Text="Open file" Click="OnOpenFile">
                                 <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8A5;" /></MenuFlyoutItem.Icon>
@@ -305,13 +313,14 @@
                         <DataTemplate>
                             <Grid Height="34" Padding="12,0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="72" />
+                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="116" />
+                                    <ColumnDefinition Width="74" />
+                                    <ColumnDefinition Width="64" />
                                     <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="130" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
@@ -329,7 +338,8 @@
                                 <TextBlock Grid.Column="4" Text="{Binding SpeedText, Mode=OneWay}" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="5" Text="{Binding EtaText, Mode=OneWay}" FontSize="12.5" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="6" Text="{Binding PathText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="7" Text="{Binding UrlText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="7" Text="{Binding DescriptionText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="8" Text="{Binding UrlText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AppTextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
                                     <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}" Foreground="{Binding BarBrush, Mode=OneWay}" Background="{ThemeResource AppBarTrackBrush}" />

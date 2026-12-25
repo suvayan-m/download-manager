@@ -31,24 +31,32 @@ Full status of every implemented, partial and pending feature:
   dialog (Delete / Cancel); Cancel keeps the item. Deleting from the list keeps
   the downloaded file on disk and removes temporary part files.
 - **Download list extras:** click a column header to sort (File name, Size,
-  Progress, Status, Speed, Time left, Save path, URL); click again to reverse.
-  View menu has "Arrange by order of addition" and "Show categories" (hide or
-  show the category list). Sort column, sort direction and category visibility
-  are saved in `state.xml`.
+  Progress, Status, Speed, Time left, Save path, Description, URL); click again
+  to reverse. View menu has "Arrange by order of addition" and "Show categories"
+  (hide or show the category list). Sort column, sort direction and category
+  visibility are saved in `state.xml`.
 - **Find:** View > Find... (Ctrl+F) searches the current list by file name, URL,
-  save path or status. Find next (F3) selects the next match and scrolls to it.
+  save path, status or description. Find next (F3) selects the next match and
+  scrolls to it.
 - **Export / import list:** Tasks > Export download list... writes a tab-separated
   text file (URL, file name, save folder, status). Tasks > Import download list...
   reads that format or any text file with URLs and adds new downloads as queued,
   skipping URLs already in the list.
+- **Download properties and description:** Downloads > "Properties..." and the
+  list context menu open "Download Properties". It shows read-only file name,
+  URL, save folder, queue, status, file size and dates, and an editable
+  description (multiline, up to 1000 characters, with a character counter). The
+  description is saved in `state.xml`, appears in the Description column on one
+  line, and can be edited from the Details window too.
 - **Details window:** separate window with an accent-colour gradient header, a Download
   information card (progress bar with centred text, URL, folder, size, speed,
-  time left, connections, range support, dates) and a Connections card with one
-  row per segment (range, size, downloaded, progress, status, part file).
-  Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL, Close.
+  time left, connections, range support, dates, description) and a Connections
+  card with one row per segment (range, size, downloaded, progress, status, part
+  file). Buttons: Start/Resume, Stop, Open File, Open Folder, Copy URL,
+  Properties, Close.
 - **Dialogs:** Add new download, Add batch download, Speed Limiter, Scheduler,
-  IDM Queues, Enter queue name, Move to queue, Options and About, built as WinUI
-  `ContentDialog`s with native folder picker.
+  IDM Queues, Enter queue name, Move to queue, Download Properties, Options and
+  About, built as WinUI `ContentDialog`s with native folder picker.
 - **Scheduler:** Tasks > Scheduler... (or the Scheduler toolbar button) opens the
   Scheduler dialog. You can enable the scheduler, set "Start queued downloads at"
   and/or "Stop downloads at" (24-hour `HH:mm`, local time), choose the days
@@ -164,11 +172,11 @@ Both `-x` and `/x` forms are accepted.
 
 ## Data
 
-- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list, queues,
-  queue ids, scheduler queue choice, site logins, User-Agent, connect/read
-  timeouts, proxy exceptions and other settings, including proxy and site login
-  passwords in plain text). Set the environment variable `LOCALIDM_STATE` to
-  use another file (used for tests).
+- State file: `%LOCALAPPDATA%\LocalIDM\data\state.xml` (download list with
+  descriptions, queues, queue ids, scheduler queue choice, site logins,
+  User-Agent, connect/read timeouts, proxy exceptions and other settings,
+  including proxy and site login passwords in plain text). Set the environment
+  variable `LOCALIDM_STATE` to use another file (used for tests).
 - Temporary parts: `<save folder>\.idm-temp\<id>\part_N.bin`. The part folder is
   removed from the file list after completion; the empty `.idm-temp` folder can
   stay.
@@ -184,6 +192,7 @@ MainPage.xaml(.cs)            main UI: menu, toolbar, categories, list, status, 
 DetailsWindow.xaml(.cs)       details window host (frame + page)
 DetailsPage.xaml(.cs)         details content: header, cards, connections, buttons
 Dialogs.cs                    Add URL, Batch, Speed Limiter, Find and About dialogs
+Dialogs/DownloadPropertiesDialog.cs  Download Properties dialog (info + description editor)
 Dialogs/OptionsDialog.cs      Options dialog (Appearance, General, Network, Speed Limiter, Proxy)
 Dialogs/QueueDialogs.cs       IDM Queues, Enter queue name and Move to queue dialogs
 Dialogs/SiteLoginDialogs.cs   Site Logins list and Site login editor dialogs
@@ -196,6 +205,7 @@ Engine/DownloadEngine.cs      download engine, parts, resume, merge, XML save
 Engine/QueueService.cs        queue rules: validation, assignment, start/stop, delete
 Engine/SiteLoginService.cs    site login rules: prefix validation and longest-prefix matching
 Engine/RequestSettings.cs     User-Agent, timeout and proxy exception rules + bypass proxy wrapper
+Engine/DownloadProperties.cs  description rules: normalize, validate, one-line text
 Services/SchedulerService.cs  scheduler rules and selected-queue actions
 FEATURES.md                   complete completed / partial / pending feature checklist
 docs/images/                  screenshots used in this README
@@ -400,6 +410,37 @@ Request settings checks (UI automation and local HTTP servers):
   limit. The Options dialog was checked through the UI automation tree, not
   reviewed visually with a screenshot.
 
+Description and Properties checks (UI automation):
+
+- Description column: a seeded state with descriptions `Old note` and
+  `Zulu note` showed the Description column header and both texts in the list.
+- Download Properties dialog (Downloads > Properties...): the read-only rows
+  showed file name `alpha.bin`, URL, save folder, queue `Main queue`, status
+  `Completed`, size `1.0 KB`, and the added/completed dates. The description box
+  held `Old note` and the counter showed `8 / 1000 characters`.
+- Description validation: a 1001-character value changed the counter to
+  `1001 / 1000 characters`. Save showed "The description must be 1000
+  characters or less." and the dialog stayed open.
+- Multiline save: `  First line\n\nSecond   line  ` was saved as
+  `First line\n\nSecond   line` in `state.xml`; the list showed it on one line
+  as `First line Second line`.
+- Sort by Description: ascending then descending put `zulu.zip` before
+  `alpha.bin`, the header showed a down arrow, and `state.xml` saved
+  `SortColumn = Description` and `SortAscending = false`.
+- Find: searching `Second line` selected `alpha.bin` (its file name, URL, path
+  and status do not contain the words), and Details opened for `alpha.bin`.
+- Details window: the Download information card showed the Description row with
+  `First line Second line`, and the Properties button opened "Download Properties"
+  for the same item. Saving `Edited from details` updated the Details row, the
+  main list column and `state.xml`.
+- Load/save cleanup: a seeded description with outer spaces, 500 `\r\n` line
+  breaks and 1504 characters was saved on exit with LF line endings, no outer
+  spaces and 1000 characters or less (998 characters).
+- Not checked: the right-click context menu "Properties..." item was not clicked
+  (the same handler is used by the Downloads menu item). The dialog, Details
+  window and Description column were checked through the UI automation tree,
+  not reviewed visually with a screenshot.
+
 ## Feature checklist and limits
 
 See [FEATURES.md](FEATURES.md) for the detailed completed, partial and pending
@@ -422,6 +463,9 @@ tabs, dialogs, command line and installer script).
   background scheduling are pending.
 - Queue properties are limited to the name; the built-in Main queue cannot be
   renamed or deleted. Deleting a queue moves its downloads to the Main queue.
+- Download descriptions are plain text, up to 1000 characters. The list shows
+  the description on one line; line breaks stay in `state.xml`. Descriptions are
+  not included in the exported text download list.
 - No Site Grabber, browser integration, tray icon, network drivers or language
   packs yet.
 - A server without Range support restarts from 0 after pause.

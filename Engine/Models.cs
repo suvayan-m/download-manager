@@ -46,6 +46,7 @@ namespace LocalIDM
         public long CompletedTicks;
         public int MaxConnections = 8;
         public string QueueId = "main";   // Download queue id; "main" is the built-in Main queue
+        public string Description = "";    // Optional note, max 1000 characters
         public long BytesDone;
         public List<Segment> Segments = new List<Segment>();
 

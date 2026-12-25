@@ -87,7 +87,7 @@ public sealed class DownloadRow : VmBase
     public DownloadRow(string id) { Id = id; }
     public override string ToString() => string.IsNullOrEmpty(name) ? Id : name;
 
-    private string name, sizeText, progressText, statusText, speedText, etaText, pathText, urlText, glyph;
+    private string name, sizeText, progressText, statusText, speedText, etaText, pathText, descriptionText, urlText, glyph;
     private double progressValue;
     private SolidColorBrush statusBrush, barBrush;
 
@@ -98,6 +98,7 @@ public sealed class DownloadRow : VmBase
     public string SpeedText { get => speedText; set => Set(ref speedText, value); }
     public string EtaText { get => etaText; set => Set(ref etaText, value); }
     public string PathText { get => pathText; set => Set(ref pathText, value); }
+    public string DescriptionText { get => descriptionText; set => Set(ref descriptionText, value); }
     public string UrlText { get => urlText; set => Set(ref urlText, value); }
     public string Glyph { get => glyph; set => Set(ref glyph, value); }
     public double ProgressValue { get => progressValue; set => Set(ref progressValue, value); }
