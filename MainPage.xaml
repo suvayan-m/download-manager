@@ -284,7 +284,7 @@
                             <ColumnDefinition Width="96" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="HdrName" Grid.Column="0" Style="{StaticResource HeaderButtonStyle}" Content="File name" Tag="Name" Click="OnSortClick" />
+                        <Button x:Name="HdrName" Grid.Column="0" Style="{StaticResource HeaderButtonStyle}" Content="File name" Tag="Name" Click="OnSortClick" Margin="24,0,0,0" />
                         <Button x:Name="HdrSize" Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Content="Size" Tag="Size" Click="OnSortClick" />
                         <Button x:Name="HdrProgress" Grid.Column="2" Style="{StaticResource HeaderButtonStyle}" Content="Progress" Tag="Progress" Click="OnSortClick" />
                         <Button x:Name="HdrStatus" Grid.Column="3" Style="{StaticResource HeaderButtonStyle}" Content="Status" Tag="Status" Click="OnSortClick" />
@@ -312,7 +312,8 @@
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             <Setter Property="MinHeight" Value="34" />
                             <Setter Property="Padding" Value="0" />
-                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="Margin" Value="2,1" />
+                            <Setter Property="CornerRadius" Value="6" />
                         </Style>
                     </ListView.ItemContainerStyle>
                     <ListView.ContextFlyout>
@@ -370,10 +371,10 @@
 
                                 <Grid Grid.Column="0" ColumnSpacing="8" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="16" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="{Binding Glyph, Mode=OneWay}" Foreground="{Binding StatusBrush, Mode=OneWay}" FontSize="14" VerticalAlignment="Center" />
+                                    <FontIcon Glyph="{Binding Glyph, Mode=OneWay}" Foreground="{Binding StatusBrush, Mode=OneWay}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Name, Mode=OneWay}" Foreground="{ThemeResource AppTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 </Grid>
 
