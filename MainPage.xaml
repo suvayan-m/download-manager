@@ -220,9 +220,10 @@
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="MinHeight" Value="34" />
+                            <Setter Property="MinHeight" Value="36" />
                             <Setter Property="Padding" Value="0" />
                             <Setter Property="Margin" Value="0" />
+                            <Setter Property="CornerRadius" Value="6" />
                         </Style>
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
